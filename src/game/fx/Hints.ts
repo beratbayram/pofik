@@ -6,11 +6,12 @@ import { PALETTE } from '../draw/palette'
 import type { Insect } from '../entities/Insect'
 import { GAME_FONT } from '../fonts'
 
-export type HintKind = 'tapFly' | 'avoidBee'
+export type HintKind = 'tapFly' | 'avoidBee' | 'holdStill'
 
 const LABELS: Record<HintKind, MessageKey> = {
   tapFly: 'game.hintFly',
   avoidBee: 'game.hintBee',
+  holdStill: 'game.holdStill',
 }
 
 /** First-run coaching: a tapping hand and a speech bubble that follow an insect. */

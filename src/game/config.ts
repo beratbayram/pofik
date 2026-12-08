@@ -198,10 +198,17 @@ export const CONFIG = {
   heron: {
     start: 40,
     interval: [50, 75] as const,
-    warn: 1.5,
+    /** Seconds from the call to the shadow watching; tapping is still safe until then. */
+    warn: 2.2,
     pass: 2.8,
     peck: 22,
     stun: 0.8,
+    /** How far the head pokes in from the edge by the end of the warning. */
+    peek: 100,
+    /** Pond darkening at the end of the warning and at the middle of the pass. */
+    dim: [0.2, 0.28] as const,
+    /** Seconds for the darkening to clear once the heron has gone. */
+    leave: 0.4,
   },
 
   /** Run time in seconds for each step of the day to dusk to night shift. */

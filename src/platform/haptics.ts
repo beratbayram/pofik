@@ -24,4 +24,5 @@ export const haptics = {
   light: () => vibrate(12),
   sting: () => vibrate([40, 40, 60]),
   heavy: () => vibrate(90),
+  warn: () => vibrate([40, 70, 40, 70, 40]),
 }

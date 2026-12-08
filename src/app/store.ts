@@ -157,7 +157,11 @@ const DEFAULT_SETTINGS: Settings = {
   contrast: false,
   lang: 'en',
 }
-const DEFAULT_HINTS: Record<HintKind, boolean> = { tapFly: false, avoidBee: false }
+const DEFAULT_HINTS: Record<HintKind, boolean> = {
+  tapFly: false,
+  avoidBee: false,
+  holdStill: false,
+}
 
 let toastId = 0
 

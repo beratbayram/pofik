@@ -17,6 +17,7 @@ import { Swarm, type InsectFilter } from './entities/Swarm'
 import { Tongue, type TongueRoot } from './entities/Tongue'
 import { DebugOverlay } from './fx/DebugOverlay'
 import { FloatingText } from './fx/FloatingText'
+import { HeronAlert } from './fx/HeronAlert'
 import { Hints, type HintKind } from './fx/Hints'
 import { Particles } from './fx/Particles'
 import { ScreenShake } from './fx/ScreenShake'
@@ -124,6 +125,8 @@ export interface HapticsSink {
   light(): void
   sting(): void
   heavy(): void
+  /** Something is coming: a pattern that reads even with the sound off. */
+  warn(): void
 }
 
 export interface HudFrame {
@@ -227,6 +230,7 @@ export class Game {
   private readonly tongue = new Tongue()
   private readonly fish = new Fish()
   private readonly heron = new Heron()
+  private readonly heronAlert = new HeronAlert()
   private readonly swarm: Swarm
   private readonly particles: Particles
   private readonly floaters = new FloatingText()
@@ -265,6 +269,8 @@ export class Game {
   private stickCount = 0
   private fishTimer = 0
   private heronTimer = 0
+  /** When a tap was last held back on the first heron, so the message doesn't stack. */
+  private lastShush = -1
   /** Shots left that launch slower after eating a ladybug. */
   private bitterShots = 0
   /** 0..1; overeating fills it and a full meter burps. */
@@ -342,6 +348,7 @@ export class Game {
       this.pond.front,
       this.pond.overlay,
       this.heron.view,
+      this.heronAlert.view,
       this.particles.layer,
       this.floaters.layer,
       this.hints.view,
@@ -813,6 +820,10 @@ export class Game {
     this.pendingTap = null
     const aim = Tongue.aim(this.mouth.x, this.mouth.y, tap.x, tap.y, this.layout.flyTop - 40)
     const scored = this.mode === 'playing'
+    if (scored && this.heron.watching && !this.opts.hints.isDone('holdStill')) {
+      this.onShushed()
+      return
+    }
     this.fire(aim.x, aim.y, scored)
     if (scored && this.heron.watching && !this.heron.spotted) this.onSpotted()
   }
@@ -1415,21 +1426,41 @@ export class Game {
     const { worldW, worldH } = this.layout
     const y = (this.zone.top + this.zone.bottom) / 2 - 40
     this.heron.start(this.eventRng.sign(), worldW, worldH, y)
+    this.heronAlert.show()
     this.opts.sound.heronCall()
-    this.floaters.show(
-      i18n.t('game.holdStill'),
-      this.mouth.x,
-      this.mouth.y - 190,
-      PALETTE.white,
-      30,
-    )
+    this.opts.haptics.warn()
   }
 
   private updateHeron(dt: number) {
     const heron = this.heron
     const event = heron.update(dt)
-    this.pofik.setHiding(heron.busy && this.mode === 'playing')
-    if (event === 'done' && !heron.spotted && this.mode === 'playing') this.achieve('heron')
+    const playing = this.mode === 'playing'
+    // A tap made before the heron started watching never counts against Pofik.
+    if (event === 'pass') this.pendingTap = null
+    if (event === 'done' && playing) {
+      if (!heron.spotted) this.achieve('heron')
+      this.opts.hints.markDone('holdStill')
+    }
+    this.pofik.setHiding(heron.busy && playing)
+    if (!heron.busy) this.heronAlert.hide()
+    this.heronAlert.update(
+      dt,
+      this.layout.worldW / 2,
+      this.layout.flyTop + 30,
+      heron.left,
+      heron.watching,
+    )
+  }
+
+  /** The first heron ever: a tap is held back with a nudge instead of a peck. */
+  private onShushed() {
+    this.heron.spotted = true
+    this.heronAlert.nudge()
+    this.opts.haptics.light()
+    if (this.time - this.lastShush > 0.6) {
+      this.floaters.show(i18n.t('game.shh'), this.mouth.x, this.mouth.y - 170, PALETTE.white, 32)
+    }
+    this.lastShush = this.time
   }
 
   /** Shot while the heron was watching: it swoops down and pecks. */
@@ -1518,6 +1549,11 @@ export class Game {
 
   private updateHints(dt: number) {
     const { hints } = this.opts
+    // "Tap the fly!" would contradict "Hold still!".
+    if (this.heron.busy) {
+      this.hints.hide()
+      return
+    }
     if (!hints.isDone('tapFly')) {
       const fly = this.swarm.nearestFree('prey', this.mouth.x, this.mouth.y, this.zone)
       if (fly && this.runTime > 0.6) this.hints.show('tapFly', fly)

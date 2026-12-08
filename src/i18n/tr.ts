@@ -98,6 +98,7 @@ export const tr: Record<MessageKey, string> = {
   'game.yuck': 'Iyy!',
   'game.holdStill': 'Kıpırdama!',
   'game.spotted': 'Görüldün!',
+  'game.shh': 'Şşş!',
   'game.miss': 'Iska!',
   'weather.rain': 'Yağmurlu gün',
   'weather.wind': 'Rüzgârlı!',

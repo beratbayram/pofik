@@ -97,6 +97,7 @@ export const en = {
   'game.yuck': 'Yuck!',
   'game.holdStill': 'Hold still!',
   'game.spotted': 'Spotted!',
+  'game.shh': 'Shh!',
   'game.miss': 'Miss!',
   'weather.rain': 'Rainy day',
   'weather.wind': 'Windy!',

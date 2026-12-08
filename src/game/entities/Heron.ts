@@ -1,22 +1,27 @@
 import { Container, Graphics } from 'pixi.js'
-import { clamp, easeInOutSine } from '../../lib/math'
+import { clamp, easeInOutSine, easeOutCubic } from '../../lib/math'
 import { CONFIG } from '../config'
 import { PALETTE } from '../draw/palette'
 
-export type HeronState = 'idle' | 'warn' | 'pass'
+export type HeronState = 'idle' | 'warn' | 'pass' | 'leave'
 export type HeronEvent = 'pass' | 'done' | null
 
 const H = CONFIG.heron
 const BLEED = 400
+const SCALE = 1.7
+/** Distance from the bird's origin to its beak tip. */
+const FRONT = 104 * SCALE
+/** Distance along the flight path, from the entry edge, where the bird waits off screen. */
+const OFF = -260
 
 /**
- * A heron flying over the pond, seen only as its shadow. A call warns first;
- * while the shadow passes, Pofik has to hold still.
+ * A heron flying over the pond, seen only as its shadow. A call warns first while its
+ * head pokes in from the edge; while the shadow passes, Pofik has to hold still.
  */
 export class Heron {
   readonly view = new Container()
   state: HeronState = 'idle'
-  /** The pass where Pofik was already pecked, so it only happens once. */
+  /** Pofik moved during this pass (pecked, or held back on the first heron), so it counts once. */
   spotted = false
 
   private readonly dim = new Graphics()
@@ -32,12 +37,21 @@ export class Heron {
     this.view.visible = false
   }
 
+  /** Warning or passing; the dimming that fades out afterwards no longer counts. */
   get busy() {
-    return this.state !== 'idle'
+    return this.state === 'warn' || this.state === 'pass'
   }
 
   get watching() {
     return this.state === 'pass'
+  }
+
+  /** Share of the warning and pass still to come: 1 at the call, 0 once it has gone. */
+  get left() {
+    const total = H.warn + H.pass
+    if (this.state === 'warn') return 1 - this.t / total
+    if (this.state === 'pass') return 1 - (H.warn + this.t) / total
+    return 0
   }
 
   get x() {
@@ -60,8 +74,8 @@ export class Heron {
       .rect(-BLEED, -BLEED, worldW + BLEED * 2, worldH + BLEED * 2)
       .fill(PALETTE.ink)
     this.dim.alpha = 0
-    this.bird.position.set(dir > 0 ? -260 : worldW + 260, y)
-    this.bird.scale.set(dir * 1.7, 1.7)
+    this.bird.position.set(this.along(OFF), y)
+    this.bird.scale.set(dir * SCALE, SCALE)
     this.view.visible = true
   }
 
@@ -73,24 +87,41 @@ export class Heron {
   update(dt: number): HeronEvent {
     if (this.state === 'idle') return null
     this.t += dt
+    // Slow wing beats, drawn as a gentle squash.
+    this.bird.scale.y = SCALE * (0.85 + 0.15 * Math.cos(this.t * 4.2))
+    const peek = H.peek - FRONT
+    const [dimWarn, dimPass] = H.dim
+
     if (this.state === 'warn') {
-      this.dim.alpha = 0.1 * clamp(this.t / H.warn, 0, 1)
-      if (this.t < H.warn) return null
+      const k = clamp(this.t / H.warn, 0, 1)
+      this.bird.x = this.along(OFF + (peek - OFF) * easeOutCubic(k))
+      this.dim.alpha = dimWarn * easeOutCubic(k)
+      if (k < 1) return null
       this.state = 'pass'
       this.t = 0
       return 'pass'
     }
+
+    if (this.state === 'leave') {
+      const k = clamp(this.t / H.leave, 0, 1)
+      this.dim.alpha = dimWarn * (1 - k)
+      if (k >= 1) this.cancel()
+      return null
+    }
+
     const u = clamp(this.t / H.pass, 0, 1)
-    const from = this.dir > 0 ? -260 : this.width + 260
-    const to = this.dir > 0 ? this.width + 260 : -260
-    this.bird.x = from + (to - from) * easeInOutSine(u)
+    this.bird.x = this.along(peek + (this.width - OFF - peek) * easeInOutSine(u))
     this.bird.y = this.y + Math.sin(u * Math.PI) * 30
-    // Slow wing beats, drawn as a gentle squash.
-    this.bird.scale.y = 1.7 * (0.85 + 0.15 * Math.cos(this.t * 4.2))
-    this.dim.alpha = 0.1 + 0.08 * Math.sin(u * Math.PI)
+    this.dim.alpha = dimWarn + (dimPass - dimWarn) * Math.sin(u * Math.PI)
     if (u < 1) return null
-    this.cancel()
+    this.state = 'leave'
+    this.t = 0
     return 'done'
+  }
+
+  /** Converts a distance along the flight path, from the entry edge, into world x. */
+  private along(d: number) {
+    return this.dir > 0 ? d : this.width - d
   }
 }
 
