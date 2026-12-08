@@ -5,9 +5,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 const isTest = Boolean(process.env.VITEST)
 
-// The web build is served from the root of gulpsalot.beratbayram.com. Native builds
-// (Capacitor) can pass GULPSALOT_BASE=./ to get relative paths instead.
-const base = process.env.GULPSALOT_BASE ?? '/'
+// The web build is served from the root of pofik.beratbayram.com. Native builds
+// (Capacitor) can pass POFIK_BASE=./ to get relative paths instead.
+const base = process.env.POFIK_BASE ?? '/'
 
 export default defineConfig({
   base,
@@ -21,9 +21,9 @@ export default defineConfig({
         pwaAssets: { config: true, overrideManifestIcons: true },
         manifest: {
           id: base,
-          name: 'Gulpsalot',
-          short_name: 'Gulpsalot',
-          description: 'Help Gulpsalot catch flies with a springy tongue. Never lick a bee.',
+          name: 'Pofik',
+          short_name: 'Pofik',
+          description: 'Help Pofik catch flies with a springy tongue. Never lick a bee.',
           lang: 'en',
           theme_color: '#78c6f0',
           background_color: '#bfe6fb',

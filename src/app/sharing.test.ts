@@ -3,8 +3,8 @@ import { challengeUrl, parseChallenge, resultLine, withoutChallenge } from './sh
 
 describe('challenge links', () => {
   it('round-trips a seed and score through a link', () => {
-    const url = challengeUrl('https://gulpsalot.beratbayram.com/?debug#x', { seed: 123, score: 42 })
-    expect(url).toBe('https://gulpsalot.beratbayram.com/?challenge=123.42')
+    const url = challengeUrl('https://pofik.beratbayram.com/?debug#x', { seed: 123, score: 42 })
+    expect(url).toBe('https://pofik.beratbayram.com/?challenge=123.42')
     expect(parseChallenge(new URL(url).search)).toEqual({ seed: 123, score: 42 })
   })
 

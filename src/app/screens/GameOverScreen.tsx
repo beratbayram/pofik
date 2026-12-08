@@ -25,7 +25,7 @@ import {
   TargetIcon,
   TimerIcon,
 } from '../ui/icons'
-import { GulpsalotFace } from '../ui/GulpsalotFace'
+import { PofikFace } from '../ui/PofikFace'
 
 const COUNT_DELAY = 450
 const COUNT_DURATION = 750
@@ -184,7 +184,7 @@ export function GameOverScreen() {
               <div className="unlocks__items">
                 {run.unlocks.map((u) => (
                   <span key={`${u.type}-${u.id}`} className="unlock">
-                    <GulpsalotFace
+                    <PofikFace
                       className="unlock__face"
                       skin={u.type === 'skin' ? u.id : skin}
                       hat={u.type === 'hat' ? u.id : 'none'}

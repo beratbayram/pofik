@@ -1,6 +1,6 @@
-# Gulpsalot
+# Pofik
 
-A portrait, mobile-first web game. Gulpsalot is a chubby frog on a lily pad: tap anywhere
+A portrait, mobile-first web game. Pofik is a chubby frog on a lily pad: tap anywhere
 and his springy tongue shoots there. Flies fill his belly, bees sting. The belly drains
 over time and the run ends when it is empty.
 
@@ -41,14 +41,14 @@ sound and haptics.
 
 ### URL flags
 
-| Flag         | Effect                                                                 |
-| ------------ | ---------------------------------------------------------------------- |
-| `?debug`     | FPS and state line, hitboxes, insect zone, `window.__gulpsalot` handle |
-| `?slow=0.25` | Slow motion, for reviewing animation timing                            |
-| `?seed=42`   | Deterministic insect spawns                                            |
-| `?time=100`  | Start every run at this many seconds (difficulty, dusk and night)      |
-| `?ads=mock`  | Fake rewarded/interstitial ads (default in dev)                        |
-| `?ads=none`  | No ads (default in production)                                         |
+| Flag         | Effect                                                             |
+| ------------ | ------------------------------------------------------------------ |
+| `?debug`     | FPS and state line, hitboxes, insect zone, `window.__pofik` handle |
+| `?slow=0.25` | Slow motion, for reviewing animation timing                        |
+| `?seed=42`   | Deterministic insect spawns                                        |
+| `?time=100`  | Start every run at this many seconds (difficulty, dusk and night)  |
+| `?ads=mock`  | Fake rewarded/interstitial ads (default in dev)                    |
+| `?ads=none`  | No ads (default in production)                                     |
 
 A shared challenge link adds `?challenge=<seed>.<score>`; the game keeps it for the title
 screen and removes it from the address.
@@ -71,10 +71,10 @@ src/
 - **Fixed sub-steps.** Each frame is split into steps of at most 1/120 s, so springs and
   collisions behave the same at 60, 90 or 120 Hz. Hit-stop freezes the simulation for a
   few milliseconds on impacts.
-- **Springs everywhere.** The tongue tip, Gulpsalot's squash and stretch, lean, eyes, belly
+- **Springs everywhere.** The tongue tip, Pofik's squash and stretch, lean, eyes, belly
   and most reactions are damped springs (`src/lib/spring.ts`). The tongue body is a short
   Verlet rope so fast shots whip and curve.
-- **All art is code.** Gulpsalot, insects and the pond are drawn with Pixi Graphics; the UI
+- **All art is code.** Pofik, insects and the pond are drawn with Pixi Graphics; the UI
   uses the same palette (`src/game/draw/palette.ts`, mirrored in `tokens.css`).
 - **All sound is synthesized** with oscillators and filtered noise
   (`src/audio/sfx.ts`). The nearest fly and bee each drive a quiet, panned buzz. The
@@ -123,7 +123,7 @@ Skin and hat unlock scores are in `src/game/cosmetics.ts`.
   `GameOptions.achievements`; the app stores them and shows a toast.
 - **Skins and hats.** Hats are plain shape data (`src/game/draw/hats.ts`) drawn by both Pixi
   and the SVG face in the UI, so the wardrobe previews match the game. Three looks are
-  secret, unlocked by playing after midnight, tickling Gulpsalot 50 times and a run of 20
+  secret, unlocked by playing after midnight, tickling Pofik 50 times and a run of 20
   catches without a miss.
 - **Languages.** `src/i18n/en.ts` defines the keys; `tr.ts` must cover all of them (a test
   checks this, placeholders included). The language follows the device until the player
@@ -141,9 +141,9 @@ Skin and hat unlock scores are in `src/game/cosmetics.ts`.
   supported).
 - On desktop the game is shown in a phone-shaped frame.
 
-## Deploying to gulpsalot.beratbayram.com
+## Deploying to pofik.beratbayram.com
 
-Gulpsalot is its own Vercel project, served from the root of `gulpsalot.beratbayram.com`.
+Pofik is its own Vercel project, served from the root of `pofik.beratbayram.com`.
 Assets are built with `base: '/'` and the service worker covers the whole domain.
 `vercel.json` sends hashed assets with a one-year immutable cache and keeps `sw.js`
 uncached. Page views are counted with Vercel Web Analytics (`<Analytics />` in
@@ -152,9 +152,9 @@ uncached. Page views are counted with Vercel Web Analytics (`<Analytics />` in
 One-time setup:
 
 1. Push this repo to GitHub.
-2. In Vercel, import it as a new project named `gulpsalot`. Framework, build command and
+2. In Vercel, import it as a new project named `pofik`. Framework, build command and
    output directory come from `vercel.json`; nothing to change.
-3. Add `gulpsalot.beratbayram.com` as a domain on the project and create the DNS record
+3. Add `pofik.beratbayram.com` as a domain on the project and create the DNS record
    Vercel shows for it.
 
 After that, every push to this repo's production branch updates the game.
@@ -165,8 +165,8 @@ The code is already shaped for it: no URL routing, safe-area insets, and platfor
 in `src/platform/`. Rough steps:
 
 1. `pnpm add @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios`
-2. `pnpm exec cap init Gulpsalot <app id> --web-dir dist`, then `cap add android` /
-   `cap add ios` (build with `GULPSALOT_BASE=./ pnpm build` so paths are relative inside
+2. `pnpm exec cap init Pofik <app id> --web-dir dist`, then `cap add android` /
+   `cap add ios` (build with `POFIK_BASE=./ pnpm build` so paths are relative inside
    the app)
 3. Swap implementations behind the existing seams:
    - `platform/storage.ts`: Capacitor Preferences backend

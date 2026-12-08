@@ -2,13 +2,13 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "gulpsalot-dev",
+      "name": "pofik-dev",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev", "--port", "5173", "--strictPort"],
       "port": 5173
     },
     {
-      "name": "gulpsalot-dev-alt",
+      "name": "pofik-dev-alt",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev", "--port", "5174", "--strictPort"],
       "port": 5174
