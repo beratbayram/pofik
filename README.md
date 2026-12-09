@@ -15,8 +15,8 @@ a daily challenge with a streak and a shareable result, friend challenges by lin
 missions, lifetime stats, skins and hats (some secret), pond decorations, achievements,
 synthesized music that follows the combo, and a Turkish and English UI.
 
-Built with React, PixiJS and TypeScript. Ships as an installable, offline-capable PWA.
-Android and iOS builds come later through Capacitor (see below).
+Built with React, PixiJS and TypeScript. Ships as an installable, offline-capable PWA, and
+as an Android app built from the same code with Capacitor (see below).
 
 ## Getting started
 
@@ -29,15 +29,18 @@ Open `http://localhost:5173/`. `pnpm dev` also listens on your LAN, so you can o
 printed `Network` URL on a phone on the same Wi-Fi. That is the best way to judge feel,
 sound and haptics.
 
-| Script           | What it does                                  |
-| ---------------- | --------------------------------------------- |
-| `pnpm dev`       | Dev server with HMR (LAN accessible)          |
-| `pnpm build`     | Type-check, production build, service worker  |
-| `pnpm preview`   | Serve the production build (LAN accessible)   |
-| `pnpm typecheck` | `tsc -b`                                      |
-| `pnpm lint`      | oxlint                                        |
-| `pnpm format`    | Prettier                                      |
-| `pnpm test`      | Vitest (rules, progress, i18n, platform, lib) |
+| Script              | What it does                                               |
+| ------------------- | ---------------------------------------------------------- |
+| `pnpm dev`          | Dev server with HMR (LAN accessible)                       |
+| `pnpm build`        | Type-check, production build, service worker               |
+| `pnpm preview`      | Serve the production build (LAN accessible)                |
+| `pnpm typecheck`    | `tsc -b`                                                   |
+| `pnpm lint`         | oxlint                                                     |
+| `pnpm format`       | Prettier                                                   |
+| `pnpm test`         | Vitest (rules, progress, i18n, platform, lib)              |
+| `pnpm android:sync` | Build the app's web bundle and copy it into `android/`     |
+| `pnpm android:open` | Open the Android project in Android Studio                 |
+| `pnpm android:run`  | Build the app and install it on a connected phone/emulator |
 
 ### URL flags
 
@@ -60,7 +63,7 @@ src/
   app/        React: screens, HUD, stores, styles, the Pixi host component
   game/       Pixi game: Game loop, entities, effects, background, rules, config
   audio/      Web Audio engine and synthesized sound recipes (no audio files)
-  platform/   Storage, haptics, lifecycle, ad/store hooks (Capacitor seams)
+  platform/   Storage, haptics, lifecycle, share, reminders, ads: web and Capacitor versions
   i18n/       English and Turkish strings, shared by the UI and the game
   lib/        Springs, noise, RNG, math
 ```
@@ -133,7 +136,7 @@ Skin and hat unlock scores are in `src/game/cosmetics.ts`.
 
 - iOS only allows audio after a tap, so the audio context unlocks on the first gesture.
 - The Vibration API exists on Android browsers only. The vibration toggle is hidden where
-  it is unsupported; native haptics come with Capacitor.
+  it is unsupported; the Android app uses native haptics.
 - Portrait only. Phones held sideways see a "turn your phone" overlay and the game pauses.
 - The game pauses automatically when the tab or app goes to the background.
 - The screen stays on during a run (Screen Wake Lock, where supported).
@@ -159,32 +162,43 @@ One-time setup:
 
 After that, every push to this repo's production branch updates the game.
 
-## Going native later (Capacitor)
+## Android app (Capacitor)
 
-The code is already shaped for it: no URL routing, safe-area insets, and platform seams
-in `src/platform/`. Rough steps:
+The Android project lives in `android/` (app id `com.beratbayram.pofik`). It wraps the same
+web build, made with `vite build --mode native`: relative paths, no service worker, output
+in `dist-native/`.
 
-1. `pnpm add @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios`
-2. `pnpm exec cap init Pofik <app id> --web-dir dist`, then `cap add android` /
-   `cap add ios` (build with `POFIK_BASE=./ pnpm build` so paths are relative inside
-   the app)
-3. Swap implementations behind the existing seams:
-   - `platform/storage.ts`: Capacitor Preferences backend
-   - `platform/haptics.ts`: `@capacitor/haptics`
-   - `platform/monetization/`: an ad SDK and store billing implementing `Monetization`
-   - `platform/lifecycle.ts`: `@capacitor/app` pause/resume events
-   - `platform/notifications.ts`: `@capacitor/local-notifications` for the daily reminder
-     (the web build has a no-op; the game already schedules it after each daily)
-   - `platform/share.ts`: `@capacitor/share`
-   - `platform/wakeLock.ts`: a keep-awake plugin
-4. Lock orientation and hide the status bar in the native projects.
-5. `pnpm build && pnpm exec cap sync`
+You need Android Studio (it brings the JDK 21 and Android SDK the build uses). Then:
 
-The service worker is not needed inside Capacitor and can be disabled for that build.
+```bash
+pnpm android:sync   # after every web change
+pnpm android:open   # build, run and sign from Android Studio
+```
+
+or `pnpm android:run` to pick a connected phone or emulator from the terminal. For quick
+iteration, keep `pnpm dev` running and load it in the app over USB with
+`pnpm exec cap run android --url http://localhost:5173 --forwardPorts 5173:5173`
+(Ctrl+C reverts the live-reload config).
+
+What differs from the web build, all behind `src/platform/`:
+
+- Progress is saved in Capacitor Preferences instead of `localStorage`.
+- Haptics, the share sheet and keeping the screen on use their Capacitor plugins.
+- Shared challenge links point to `pofik.beratbayram.com`.
+- The back button pauses a run, closes menus, and at the title sends the app to the
+  background.
+- After a daily challenge the app schedules a reminder for the next day (it asks for the
+  notification permission the first time).
+- The app is locked to portrait and runs full screen; a swipe from the edge shows the
+  system bars for a moment.
+- No web analytics and no service worker update banner.
+
+What is left before a Play Store release (signing, versioning, the store listing) and
+after it is listed in `TODO.md`.
 
 ## Ads and purchases
 
 `src/platform/monetization/` defines the interface the game uses: gameplay start/stop,
 a rewarded "continue" on the game-over screen (once per run), a frequency-capped
-interstitial between runs, and a remove-ads entitlement. The web build ships the no-op
-provider, so none of this shows up for players yet.
+interstitial between runs, and a remove-ads entitlement. The web build and the Android app
+ship the no-op provider, so none of this shows up for players yet.

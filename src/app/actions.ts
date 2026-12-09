@@ -62,6 +62,35 @@ export function openWardrobe(game: Game) {
   setScreen('wardrobe')
 }
 
+/**
+ * Android's back button: pauses a run, closes the pause menu or a title
+ * submenu, leaves the game-over screen. False at the title screen.
+ */
+export function back(game: Game): boolean {
+  const { screen } = useAppStore.getState()
+  switch (screen) {
+    case 'playing':
+      if (game.mode === 'playing') pause(game)
+      return true
+    case 'paused':
+      resume(game)
+      return true
+    case 'over':
+      home(game)
+      return true
+    case 'wardrobe':
+    case 'achievements':
+    case 'modes':
+    case 'missions':
+    case 'stats':
+      setScreen('title')
+      return true
+    case 'boot':
+    case 'title':
+      return false
+  }
+}
+
 export async function playAgain(game: Game) {
   await monetization.maybeInterstitial('run-end')
   restart(game)

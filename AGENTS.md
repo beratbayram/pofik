@@ -3,8 +3,10 @@
 This file provides guidance to coding agents when working with code in this repository.
 
 Pofik is a portrait, mobile-first web game (React 19, PixiJS 8, TypeScript, Vite 8) shipped
-as an offline-capable PWA. Package manager is pnpm, Node >= 22.12. `README.md` has the
-player-facing rules, deploy setup and the Capacitor plan; `IDEAS.md` holds parked ideas.
+as an offline-capable PWA and, through Capacitor 9, as an Android app from the same code.
+Package manager is pnpm, Node >= 22.12. `README.md` has the player-facing rules, deploy
+setup and the Android workflow; `IDEAS.md` holds parked ideas and `TODO.md` the open
+Android work.
 
 ## Commands
 
@@ -19,7 +21,12 @@ pnpm test                              # vitest run (all src/**/*.test.ts)
 pnpm test src/game/rules.test.ts       # one file
 pnpm test -t "drains faster"           # tests matching a name
 pnpm test:watch
+pnpm android:sync                      # tsc -b, vite build --mode native, cap sync android
+pnpm android:open                      # open android/ in Android Studio
+pnpm android:run                       # android:sync, then install on a device or emulator
 ```
+
+The Android commands past `android:sync` need Android Studio (its bundled JDK 21 and SDK 37).
 
 Tests run in Vitest's `node` environment: no DOM, no Pixi.
 
@@ -131,19 +138,36 @@ synthetic taps.
 ### Platform seams
 
 `src/platform/` (storage, haptics, lifecycle, monetization, share, wake lock, app badge,
-notifications) is where browser APIs are wrapped so they can be swapped for Capacitor
-later. Keep new device APIs behind it. `notifications` is a no-op on the web; the daily
-reminder only fires once a native implementation is swapped in.
+notifications) wraps the browser APIs and their Capacitor plugins. Keep new device APIs
+behind it. Each seam picks its implementation with `isNative` (`platform/native.ts`,
+`Capacitor.isNativePlatform()`), so the web bundle carries the plugin stubs but never calls
+them. In the app: storage is Capacitor Preferences (async, so `KeyValueStore` loads
+everything in `init()` and writes in the background), haptics, share, keep-awake,
+`@capacitor/app` pause/resume next to `visibilitychange`, and local notifications for the
+daily reminder (permission asked when the first one is scheduled). `notifications` is a
+no-op on the web and the badge a no-op in the app.
+Android's back button goes through `watchBackButton` to `actions.back`, which pauses a run,
+closes menus or leaves the game-over screen, and sends the app to the background at the title.
+Links shared from the app use `WEB_URL`, since the app's own origin is local.
 The monetization provider is picked from `?ads=`, else mock in dev and the no-op provider
-in production.
+in production (the app included).
 
 ### Deploy constraints
 
 Production is `pofik.beratbayram.com`, its own Vercel project served from the domain
 root. Vite `base` and the service worker scope are both `/`; `vercel.json` only sets cache
-headers. `POFIK_BASE=./` produces relative paths for native builds. Vercel Web Analytics
-is mounted once in `src/app/App.tsx`; it reports to the Vercel origin, so a native build has no
-endpoint for it.
+headers. Vercel Web Analytics is mounted once in `src/app/App.tsx`, web only; it reports to
+the Vercel origin, which the app doesn't have.
+
+The Android app (`com.beratbayram.pofik`) is built with `vite build --mode native`: relative
+paths, the PWA plugin disabled (no service worker), output in `dist-native/`, which is
+`webDir` in `capacitor.config.ts`. `android/` is committed; `cap sync` copies the web build
+and plugin list into it, so run `pnpm android:sync` after web changes or adding a plugin.
+Native tweaks live there: portrait lock and the removed `SCHEDULE_EXACT_ALARM` in
+`AndroidManifest.xml`, immersive system bars in `MainActivity.java` (with
+`SystemBars.hidden` in the Capacitor config), the splash colors in `styles.xml`, the
+notification icon `drawable/ic_stat_pofik.xml`. The launcher icons in `res/mipmap-*` were
+rendered from `public/pofik.svg`; re-render them if the icon changes.
 
 ## Conventions
 

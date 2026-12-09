@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification icon: Pofik's head as a white silhouette with eye holes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M3.5,14a8.5,6 0,1 0,17 0a8.5,6 0,1 0,-17 0z
+            M4.5,7.8a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0z
+            M13.1,7.8a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0z
+            M6.5,7.4a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0z
+            M15.1,7.4a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0z" />
+</vector>

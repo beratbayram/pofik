@@ -26,5 +26,8 @@ dist-ssr
 # PWA dev build
 dev-dist
 
+# Web build for the Android app
+dist-native
+
 # Playwright MCP screenshots and logs
 .playwright-mcp

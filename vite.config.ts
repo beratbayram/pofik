@@ -5,62 +5,68 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 const isTest = Boolean(process.env.VITEST)
 
-// The web build is served from the root of pofik.beratbayram.com. Native builds
-// (Capacitor) can pass POFIK_BASE=./ to get relative paths instead.
-const base = process.env.POFIK_BASE ?? '/'
+export default defineConfig(({ mode }) => {
+  // The web build is served from the root of pofik.beratbayram.com. The Android
+  // app (`--mode native`) loads files from disk: relative paths, no service worker.
+  const native = mode === 'native'
+  const base = native ? './' : '/'
 
-export default defineConfig({
-  base,
-  plugins: [
-    react(),
-    !isTest &&
-      VitePWA({
-        registerType: 'prompt',
-        injectRegister: false,
-        scope: base,
-        pwaAssets: { config: true, overrideManifestIcons: true },
-        manifest: {
-          id: base,
-          name: 'Pofik',
-          short_name: 'Pofik',
-          description: 'Help Pofik catch flies with a springy tongue. Never lick a bee.',
-          lang: 'en',
-          theme_color: '#78c6f0',
-          background_color: '#bfe6fb',
-          display: 'fullscreen',
-          display_override: ['fullscreen', 'standalone'],
-          orientation: 'portrait',
-          start_url: base,
+  return {
+    base,
+    plugins: [
+      react(),
+      !isTest &&
+        VitePWA({
+          disable: native,
+          registerType: 'prompt',
+          injectRegister: false,
           scope: base,
-          categories: ['games', 'entertainment'],
-        },
-        workbox: {
-          globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
-          cleanupOutdatedCaches: true,
-        },
-      }),
-  ],
-  build: {
-    target: 'es2022',
-    // Pixi alone is ~550 kB minified (~160 kB gzipped); that is expected.
-    chunkSizeWarningLimit: 600,
-    rolldownOptions: {
-      output: {
-        // Separate long-lived vendor chunks so game updates don't invalidate them in caches.
-        codeSplitting: {
-          groups: [
-            {
-              name: (id: string) =>
-                /[\\/]node_modules[\\/]pixi\.js[\\/]/.test(id) ? 'pixi' : null,
-            },
-            { name: (id: string) => (id.includes('node_modules') ? 'vendor' : null) },
-          ],
+          pwaAssets: { config: true, overrideManifestIcons: true },
+          manifest: {
+            id: base,
+            name: 'Pofik',
+            short_name: 'Pofik',
+            description: 'Help Pofik catch flies with a springy tongue. Never lick a bee.',
+            lang: 'en',
+            theme_color: '#78c6f0',
+            background_color: '#bfe6fb',
+            display: 'fullscreen',
+            display_override: ['fullscreen', 'standalone'],
+            orientation: 'portrait',
+            start_url: base,
+            scope: base,
+            categories: ['games', 'entertainment'],
+          },
+          workbox: {
+            globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+            cleanupOutdatedCaches: true,
+          },
+        }),
+    ],
+    build: {
+      // A separate folder, so a web build can't end up inside the app by mistake.
+      outDir: native ? 'dist-native' : 'dist',
+      target: 'es2022',
+      // Pixi alone is ~550 kB minified (~160 kB gzipped); that is expected.
+      chunkSizeWarningLimit: 600,
+      rolldownOptions: {
+        output: {
+          // Separate long-lived vendor chunks so game updates don't invalidate them in caches.
+          codeSplitting: {
+            groups: [
+              {
+                name: (id: string) =>
+                  /[\\/]node_modules[\\/]pixi\.js[\\/]/.test(id) ? 'pixi' : null,
+              },
+              { name: (id: string) => (id.includes('node_modules') ? 'vendor' : null) },
+            ],
+          },
         },
       },
     },
-  },
-  test: {
-    environment: 'node',
-    include: ['src/**/*.test.ts'],
-  },
+    test: {
+      environment: 'node',
+      include: ['src/**/*.test.ts'],
+    },
+  }
 })

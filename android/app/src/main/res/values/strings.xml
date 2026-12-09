@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Pofik</string>
+    <string name="title_activity_main">Pofik</string>
+    <string name="package_name">com.beratbayram.pofik</string>
+    <string name="custom_url_scheme">com.beratbayram.pofik</string>
+</resources>

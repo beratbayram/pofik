@@ -31,6 +31,32 @@ describe('KeyValueStore', () => {
     expect(backend.data.get('pofik:v1:settings')).toBe('{"sound":false}')
   })
 
+  it('loads and writes through an asynchronous backend', async () => {
+    const data = new Map([['pofik:v1:best', '7']])
+    const store = new KeyValueStore(() => ({
+      keys: async () => [...data.keys()],
+      getItem: async (k) => data.get(k) ?? null,
+      setItem: async (k, v) => void data.set(k, v),
+    }))
+    await store.init()
+    expect(store.get('best', 0)).toBe(7)
+    store.set('best', 9)
+    expect(store.get('best', 0)).toBe(9)
+    await Promise.resolve()
+    expect(data.get('pofik:v1:best')).toBe('9')
+  })
+
+  it('keeps the in-memory value when an asynchronous write fails', async () => {
+    const store = new KeyValueStore(() => ({
+      keys: async () => [],
+      getItem: async () => null,
+      setItem: () => Promise.reject(new Error('disk full')),
+    }))
+    await store.init()
+    expect(() => store.set('best', 4)).not.toThrow()
+    expect(store.get('best', 0)).toBe(4)
+  })
+
   it('works in memory when storage is unavailable', async () => {
     const store = new KeyValueStore(() => null)
     await store.init()

@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { audio, buzz, music, sfx, weather } from '../audio'
 import { Game } from '../game/Game'
-import { setLang } from '../i18n'
+import { setLang, t } from '../i18n'
 import { dailyKey, nextReminder } from '../game/daily'
 import { setDailyBadge } from '../platform/badge'
 import { haptics } from '../platform/haptics'
-import { landscapePhoneQuery, prefersReducedMotion, watchVisibility } from '../platform/lifecycle'
+import {
+  landscapePhoneQuery,
+  prefersReducedMotion,
+  watchBackButton,
+  watchVisibility,
+} from '../platform/lifecycle'
 import { notifications } from '../platform/notifications'
 import { wakeLock } from '../platform/wakeLock'
 import * as actions from './actions'
@@ -102,7 +107,10 @@ export function GameHost({ children }: { children: ReactNode }) {
       actions.gameplayStop()
       if (store.run.mode === 'daily') {
         updateBadge()
-        void notifications.scheduleDailyReminder(nextReminder(new Date()))
+        void notifications.scheduleDailyReminder(nextReminder(new Date()), {
+          title: t('reminder.title'),
+          body: t('reminder.body'),
+        })
       }
       store.setScreen('over')
     })
@@ -124,6 +132,7 @@ export function GameHost({ children }: { children: ReactNode }) {
         updateBadge()
       },
     )
+    const offBack = watchBackButton(() => actions.back(game))
     updateBadge()
     const landscape = window.matchMedia(landscapePhoneQuery)
     const onRotate = () => landscape.matches && pauseIfPlaying()
@@ -132,6 +141,7 @@ export function GameHost({ children }: { children: ReactNode }) {
     return () => {
       offOver()
       offVisibility()
+      offBack()
       landscape.removeEventListener('change', onRotate)
     }
   }, [game])

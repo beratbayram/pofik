@@ -1,12 +1,17 @@
+import { KeepAwake } from '@capacitor-community/keep-awake'
+import { isNative } from './native'
+
 /**
- * Keeps the screen on during a run (Screen Wake Lock: Safari 16.4+, Chrome 84+).
- * Browsers drop the lock when the page is hidden, so `restore()` takes it again
- * on return. Swap for a Capacitor keep-awake plugin in native builds.
+ * Keeps the screen on during a run: a window flag in the app (keep-awake
+ * plugin), Screen Wake Lock on the web (Safari 16.4+, Chrome 84+). Browsers
+ * drop the lock when the page is hidden, so `restore()` takes it again on
+ * return; the app's flag survives backgrounding.
  */
 let sentinel: WakeLockSentinel | null = null
 let wanted = false
 
 async function request() {
+  if (isNative) return KeepAwake.keepAwake().catch(() => {})
   if (sentinel || typeof navigator === 'undefined' || !('wakeLock' in navigator)) return
   try {
     sentinel = await navigator.wakeLock.request('screen')
@@ -21,6 +26,7 @@ async function request() {
 }
 
 async function release() {
+  if (isNative) return KeepAwake.allowSleep().catch(() => {})
   const current = sentinel
   sentinel = null
   try {

@@ -1,5 +1,6 @@
 import { Analytics } from '@vercel/analytics/react'
 import { AnimatePresence, LazyMotion, MotionConfig, domAnimation } from 'motion/react'
+import { isNative } from '../platform/native'
 import { GameHost } from './GameHost'
 import { Achievements } from './screens/Achievements'
 import { GameOverScreen } from './screens/GameOverScreen'
@@ -48,7 +49,8 @@ export function App() {
           </div>
         </LazyMotion>
       </MotionConfig>
-      <Analytics />
+      {/* Analytics reports to the Vercel site's origin; the app has no such endpoint. */}
+      {!isNative && <Analytics />}
     </>
   )
 }

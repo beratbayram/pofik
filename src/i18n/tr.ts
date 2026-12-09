@@ -70,6 +70,9 @@ export const tr: Record<MessageKey, string> = {
   'share.mode': 'Pofik · {mode}',
   'share.challenge': "Pofik'te {n} puan yaptım. Aynı böcekler, aynı gölet. Geçebilir misin?",
 
+  'reminder.title': 'Pofik acıktı',
+  'reminder.body': 'Bugünün günlük meydan okuması hazır.',
+
   'settings.soundOff': 'Sesi kapat',
   'settings.soundOn': 'Sesi aç',
   'settings.vibrationOff': 'Titreşimi kapat',

@@ -3,6 +3,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { sfx } from '../../audio'
 import { easeOutCubic } from '../../lib/math'
 import { monetization } from '../../platform/monetization'
+import { isNative, WEB_URL } from '../../platform/native'
 import * as actions from '../actions'
 import { useGame } from '../gameContext'
 import { bouncy, popUp, stagger } from '../motion'
@@ -239,8 +240,8 @@ export function GameOverScreen() {
   )
 }
 
-/** The game's address without any parameters. */
-const gameUrl = () => `${window.location.origin}${window.location.pathname}`
+/** The game's address without any parameters; the public site when shared from the app. */
+const gameUrl = () => (isNative ? WEB_URL : `${window.location.origin}${window.location.pathname}`)
 
 /**
  * Shares the run: a spoiler-free result line for the daily and the other modes,

@@ -1,7 +1,13 @@
+import { Preferences } from '@capacitor/preferences'
+import { isNative } from './native'
+
+type MaybePromise<T> = T | Promise<T>
+
+/** Synchronous (localStorage) or asynchronous (Capacitor Preferences) key-value storage. */
 export interface StorageBackend {
-  keys(): string[]
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
+  keys(): MaybePromise<string[]>
+  getItem(key: string): MaybePromise<string | null>
+  setItem(key: string, value: string): MaybePromise<void>
 }
 
 /** localStorage, or null when it is unavailable (private mode, blocked site data). */
@@ -22,9 +28,21 @@ export function localStorageBackend(): StorageBackend | null {
 }
 
 /**
- * Key-value store with an in-memory cache. `init()` is async so the backend
- * can later be swapped for Capacitor Preferences without touching callers;
- * reads after init are synchronous.
+ * Capacitor Preferences (SharedPreferences on Android), so progress doesn't
+ * depend on the WebView's origin or its site data.
+ */
+export function preferencesBackend(): StorageBackend {
+  return {
+    keys: async () => (await Preferences.keys()).keys,
+    getItem: async (key) => (await Preferences.get({ key })).value,
+    setItem: (key, value) => Preferences.set({ key, value }),
+  }
+}
+
+/**
+ * Key-value store with an in-memory cache. `init()` loads every entry, so
+ * reads after it are synchronous whichever backend is behind it; writes go
+ * through in the background.
  */
 export class KeyValueStore {
   private readonly cache = new Map<string, unknown>()
@@ -40,17 +58,19 @@ export class KeyValueStore {
   async init() {
     this.backend = this.createBackend()
     if (!this.backend) return
+    const backend = this.backend
     try {
-      for (const full of this.backend.keys()) {
-        if (!full.startsWith(this.prefix)) continue
-        const raw = this.backend.getItem(full)
-        if (raw === null) continue
+      const keys = (await backend.keys()).filter((k) => k.startsWith(this.prefix))
+      const values = await Promise.all(keys.map((k) => backend.getItem(k)))
+      keys.forEach((full, i) => {
+        const raw = values[i]
+        if (raw === null) return
         try {
           this.cache.set(full.slice(this.prefix.length), JSON.parse(raw))
         } catch {
           // Ignore corrupted entries; defaults take over.
         }
-      }
+      })
     } catch {
       this.backend = null
     }
@@ -63,11 +83,13 @@ export class KeyValueStore {
   set<T>(key: string, value: T) {
     this.cache.set(key, value)
     try {
-      this.backend?.setItem(this.prefix + key, JSON.stringify(value))
+      void Promise.resolve(this.backend?.setItem(this.prefix + key, JSON.stringify(value))).catch(
+        () => {},
+      )
     } catch {
       // Quota or privacy errors: keep the in-memory value for this session.
     }
   }
 }
 
-export const storage = new KeyValueStore(localStorageBackend)
+export const storage = new KeyValueStore(isNative ? preferencesBackend : localStorageBackend)

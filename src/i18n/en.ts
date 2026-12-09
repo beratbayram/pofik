@@ -69,6 +69,9 @@ export const en = {
   'share.mode': 'Pofik · {mode}',
   'share.challenge': 'I scored {n} in Pofik. Same insects, same pond. Can you beat it?',
 
+  'reminder.title': 'Pofik is hungry',
+  'reminder.body': "Today's daily challenge is ready.",
+
   'settings.soundOff': 'Mute sound',
   'settings.soundOn': 'Turn sound on',
   'settings.vibrationOff': 'Turn vibration off',
