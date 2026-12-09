@@ -63,17 +63,16 @@ export function openWardrobe(game: Game) {
 }
 
 /**
- * Android's back button: pauses a run, closes the pause menu or a title
- * submenu, leaves the game-over screen. False at the title screen.
+ * Android's back button: pauses a run, closes a title submenu, leaves the
+ * game-over screen. False at the title and on the pause menu (where a player
+ * coming back from another app lands), so the app goes to the background and
+ * the run stays paused; Resume is the menu's own button.
  */
 export function back(game: Game): boolean {
   const { screen } = useAppStore.getState()
   switch (screen) {
     case 'playing':
       if (game.mode === 'playing') pause(game)
-      return true
-    case 'paused':
-      resume(game)
       return true
     case 'over':
       home(game)
@@ -87,6 +86,7 @@ export function back(game: Game): boolean {
       return true
     case 'boot':
     case 'title':
+    case 'paused':
       return false
   }
 }

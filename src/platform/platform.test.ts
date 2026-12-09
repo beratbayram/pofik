@@ -57,6 +57,27 @@ describe('KeyValueStore', () => {
     expect(store.get('best', 0)).toBe(4)
   })
 
+  it('skips an entry that fails to load and keeps the rest', async () => {
+    const data = new Map([
+      ['pofik:v1:best', '7'],
+      ['pofik:v1:broken', '1'],
+    ])
+    const store = new KeyValueStore(() => ({
+      keys: async () => [...data.keys()],
+      getItem: async (k) => {
+        if (k === 'pofik:v1:broken') throw new Error('unreadable')
+        return data.get(k) ?? null
+      },
+      setItem: async (k, v) => void data.set(k, v),
+    }))
+    await store.init()
+    expect(store.get('best', 0)).toBe(7)
+    expect(store.get('broken', 0)).toBe(0)
+    store.set('best', 8)
+    await Promise.resolve()
+    expect(data.get('pofik:v1:best')).toBe('8')
+  })
+
   it('works in memory when storage is unavailable', async () => {
     const store = new KeyValueStore(() => null)
     await store.init()

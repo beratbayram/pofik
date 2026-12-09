@@ -43,7 +43,9 @@ const local: Notifications = {
             id: DAILY_REMINDER_ID,
             title,
             body,
+            // Inexact, so Android never sends the player to the exact-alarm settings.
             schedule: { at, allowWhileIdle: true },
+            isExactNotification: false,
             smallIcon: 'ic_stat_pofik',
             iconColor: '#46a04c',
           },

@@ -4,8 +4,8 @@ import { isNative } from './native'
 export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'failed'
 
 /**
- * Opens the system share sheet where there is one (the app, most phones),
- * otherwise copies the text to the clipboard.
+ * Opens the system share sheet where there is one (the apps, most phones),
+ * otherwise or when it fails copies the text to the clipboard.
  */
 export async function share(text: string, url: string): Promise<ShareResult> {
   if (isNative) {
@@ -13,11 +13,16 @@ export async function share(text: string, url: string): Promise<ShareResult> {
       await Share.share({ text, url })
       return 'shared'
     } catch (error) {
-      return error instanceof Error && /cancel/i.test(error.message) ? 'cancelled' : 'failed'
+      if (error instanceof Error && /cancel/i.test(error.message)) return 'cancelled'
     }
   }
   const data = { text, url }
-  if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare?.(data) !== false) {
+  if (
+    !isNative &&
+    typeof navigator !== 'undefined' &&
+    navigator.share &&
+    navigator.canShare?.(data) !== false
+  ) {
     try {
       await navigator.share(data)
       return 'shared'

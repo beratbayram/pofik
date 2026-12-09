@@ -37,8 +37,6 @@ Open work for the Android and iOS apps. Parked feature ideas live in `IDEAS.md`.
       Consider explaining it first, or a reminder switch in the settings.
 - [ ] **Themed icon.** A monochrome layer in `mipmap-anydpi-v26` for Android 13+ themed
       icons.
-- [ ] **Template leftovers.** Remove or move the example tests in
-      `android/app/src/test` and `src/androidTest` (package `com.getcapacitor.myapp`).
 
 ## iOS
 

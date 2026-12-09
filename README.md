@@ -188,8 +188,8 @@ What differs from the web build, all behind `src/platform/`:
 - Progress is saved in Capacitor Preferences instead of `localStorage`.
 - Haptics, the share sheet and keeping the screen on use their Capacitor plugins.
 - Shared challenge links point to `pofik.beratbayram.com`.
-- The back button pauses a run, closes menus, and at the title sends the app to the
-  background.
+- The back button pauses a run, closes menus, and at the title or the pause menu sends
+  the app to the background (a paused run stays paused).
 - After a daily challenge the app schedules a reminder for the next day (it asks for the
   notification permission the first time).
 - The app is locked to portrait and runs full screen; a swipe from the edge shows the

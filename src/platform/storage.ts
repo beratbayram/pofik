@@ -61,10 +61,12 @@ export class KeyValueStore {
     const backend = this.backend
     try {
       const keys = (await backend.keys()).filter((k) => k.startsWith(this.prefix))
-      const values = await Promise.all(keys.map((k) => backend.getItem(k)))
+      // One unreadable entry falls back to its default instead of dropping the rest.
+      const values = await Promise.allSettled(keys.map(async (k) => backend.getItem(k)))
       keys.forEach((full, i) => {
-        const raw = values[i]
-        if (raw === null) return
+        const result = values[i]
+        if (result.status === 'rejected' || result.value === null) return
+        const raw = result.value
         try {
           this.cache.set(full.slice(this.prefix.length), JSON.parse(raw))
         } catch {

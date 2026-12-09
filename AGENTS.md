@@ -152,7 +152,8 @@ everything in `init()` and writes in the background), haptics, share, keep-awake
 daily reminder (permission asked when the first one is scheduled). `notifications` is a
 no-op on the web and the badge a no-op in the apps.
 Android's back button goes through `watchBackButton` to `actions.back`, which pauses a run,
-closes menus or leaves the game-over screen, and sends the app to the background at the title.
+closes menus or leaves the game-over screen, and sends the app to the background at the title
+and on the pause menu (the run stays paused).
 Links shared from the apps use `WEB_URL`, since their own origin is local.
 The monetization provider is picked from `?ads=`, else mock in dev and the no-op provider
 in production (the apps included).
