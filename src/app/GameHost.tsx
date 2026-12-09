@@ -16,7 +16,7 @@ import { wakeLock } from '../platform/wakeLock'
 import * as actions from './actions'
 import { GameContext } from './gameContext'
 import { setHud } from './hudStore'
-import { dailyBestFor, useAppStore } from './store'
+import { playedDaily, useAppStore } from './store'
 
 function readOptions() {
   const params = new URLSearchParams(window.location.search)
@@ -156,5 +156,5 @@ export function GameHost({ children }: { children: ReactNode }) {
 
 /** Badge on the installed app's icon while today's daily hasn't been played. */
 function updateBadge() {
-  setDailyBadge(dailyBestFor(useAppStore.getState().daily, dailyKey()) === 0)
+  setDailyBadge(!playedDaily(useAppStore.getState().daily, dailyKey()))
 }

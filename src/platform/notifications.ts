@@ -14,14 +14,12 @@ export interface ReminderText {
 export interface Notifications {
   /** Replaces any earlier reminder with one at `at`. */
   scheduleDailyReminder(at: Date, text: ReminderText): Promise<void>
-  cancelDailyReminder(): Promise<void>
 }
 
 const DAILY_REMINDER_ID = 1
 
 const none: Notifications = {
   async scheduleDailyReminder() {},
-  async cancelDailyReminder() {},
 }
 
 /** Asks for permission the first time a reminder is scheduled (Android 13+, iOS). */
@@ -53,13 +51,6 @@ const local: Notifications = {
       })
     } catch {
       // A missed reminder is fine; the title screen still offers the daily.
-    }
-  },
-  async cancelDailyReminder() {
-    try {
-      await LocalNotifications.cancel({ notifications: [{ id: DAILY_REMINDER_ID }] })
-    } catch {
-      // Nothing scheduled.
     }
   },
 }

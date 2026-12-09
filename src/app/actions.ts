@@ -18,6 +18,8 @@ export function gameplayStop() {
 }
 
 export function play(game: Game, mode: RunMode = 'classic') {
+  // A second tap on a button that is still fading out must not start another run.
+  if (useAppStore.getState().screen === 'playing') return
   const day = mode === 'daily' ? dailyKey() : null
   // Playing in the small hours unlocks a secret look.
   if (new Date().getHours() < 4) useAppStore.getState().unlockSecret('nightOwl')
@@ -38,13 +40,16 @@ export function restart(game: Game) {
   play(game, useAppStore.getState().run.mode)
 }
 
+/** Pauses a run in play. Does nothing while Pofik is dying: game over is on its way. */
 export function pause(game: Game) {
+  if (game.mode !== 'playing') return
   game.pause()
   gameplayStop()
   setScreen('paused')
 }
 
 export function resume(game: Game) {
+  if (game.mode !== 'paused') return
   game.resume()
   gameplayStart()
   setScreen('playing')
@@ -72,7 +77,7 @@ export function back(game: Game): boolean {
   const { screen } = useAppStore.getState()
   switch (screen) {
     case 'playing':
-      if (game.mode === 'playing') pause(game)
+      pause(game)
       return true
     case 'over':
       home(game)

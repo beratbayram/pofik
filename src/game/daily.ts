@@ -37,6 +37,10 @@ export interface Streak {
 
 export const NO_STREAK: Streak = { last: null, count: 0, best: 0 }
 
+/** Whether a stored value is a day key (`YYYY-MM-DD`). */
+export const isDayKey = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value)
+
 /** The day before a day key. */
 export function previousDay(key: string) {
   const d = dailyDate(key)
@@ -59,7 +63,7 @@ export function currentStreak(streak: Streak, today: string) {
 export function sanitizeStreak(value: unknown): Streak {
   const raw = (value ?? {}) as Partial<Record<keyof Streak, unknown>>
   const n = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.floor(v) : 0)
-  const last = typeof raw.last === 'string' && /^\d{4}-\d\d-\d\d$/.test(raw.last) ? raw.last : null
+  const last = isDayKey(raw.last) ? raw.last : null
   return last ? { last, count: n(raw.count), best: n(raw.best) } : NO_STREAK
 }
 

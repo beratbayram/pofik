@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFrequencyCap } from './monetization/frequencyCap'
 import { KeyValueStore, type StorageBackend } from './storage'
 
@@ -95,6 +95,92 @@ describe('KeyValueStore', () => {
     expect(store.get('broken', 'default')).toBe('default')
     expect(() => store.set('best', 3)).not.toThrow()
     expect(store.get('best', 0)).toBe(3)
+  })
+})
+
+describe('KeyValueStore when nothing can be read', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('asks twice, then keeps the session in memory without touching stored data', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const backend = memoryBackend({ 'pofik:v1:best': '40' })
+    let asked = 0
+    backend.keys = () => {
+      asked++
+      throw new Error('bridge down')
+    }
+    const store = new KeyValueStore(() => backend)
+    await store.init()
+    expect(asked).toBe(2)
+    store.set('best', 1)
+    expect(store.get('best', 0)).toBe(1)
+    expect(backend.data.get('pofik:v1:best')).toBe('40')
+  })
+
+  it('loads everything when the second try works', async () => {
+    const backend = memoryBackend({ 'pofik:v1:best': '40' })
+    const keys = backend.keys
+    let asked = 0
+    backend.keys = () => {
+      if (asked++ === 0) throw new Error('not yet')
+      return keys()
+    }
+    const store = new KeyValueStore(() => backend)
+    await store.init()
+    expect(store.get('best', 0)).toBe(40)
+  })
+})
+
+describe('wake lock', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  function fakeWakeLock() {
+    const locks: { released: boolean }[] = []
+    vi.stubGlobal('navigator', {
+      wakeLock: {
+        request: async () => {
+          const lock = {
+            released: false,
+            addEventListener: () => {},
+            release: async () => {
+              lock.released = true
+            },
+          }
+          locks.push(lock)
+          return lock
+        },
+      },
+    })
+    return locks
+  }
+
+  it('takes one lock for overlapping requests and lets it go', async () => {
+    const locks = fakeWakeLock()
+    const { wakeLock } = await import('./wakeLock')
+    wakeLock.acquire()
+    wakeLock.restore()
+    wakeLock.acquire()
+    await flush()
+    expect(locks).toHaveLength(1)
+    wakeLock.release()
+    await flush()
+    expect(locks[0].released).toBe(true)
+  })
+
+  it('lets go of a lock that arrives after the run ended', async () => {
+    const locks = fakeWakeLock()
+    const { wakeLock } = await import('./wakeLock')
+    wakeLock.acquire()
+    wakeLock.release()
+    await flush()
+    expect(locks).toHaveLength(1)
+    expect(locks[0].released).toBe(true)
   })
 })
 

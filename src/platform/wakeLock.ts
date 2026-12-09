@@ -8,15 +8,26 @@ import { isNative } from './native'
  * `restore()` takes it again on return; the apps keep theirs in the background.
  */
 let sentinel: WakeLockSentinel | null = null
+/** The request in flight, so overlapping calls can't take a second lock and lose it. */
+let pending: Promise<void> | null = null
 let wanted = false
 
-async function request() {
+function request() {
   if (isNative) return KeepAwake.keepAwake().catch(() => {})
-  if (sentinel || typeof navigator === 'undefined' || !('wakeLock' in navigator)) return
+  if (sentinel || pending || typeof navigator === 'undefined' || !('wakeLock' in navigator))
+    return pending
+  pending = take().finally(() => {
+    pending = null
+  })
+  return pending
+}
+
+async function take() {
   try {
-    sentinel = await navigator.wakeLock.request('screen')
-    sentinel.addEventListener('release', () => {
-      sentinel = null
+    const lock = await navigator.wakeLock.request('screen')
+    sentinel = lock
+    lock.addEventListener('release', () => {
+      if (sentinel === lock) sentinel = null
     })
     // Released again while the request was in flight.
     if (!wanted) void release()

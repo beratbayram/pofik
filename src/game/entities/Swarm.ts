@@ -94,7 +94,8 @@ export class Swarm {
       this.timers[kind] -= dt
       if (this.timers[kind] > 0) continue
       const rng = this.streams[kind]
-      this.timers[kind] = rule.interval * rng.range(0.75, 1.25)
+      // Keep the overshoot, so spawn times don't drift with the sub-step size (frame rate).
+      this.timers[kind] += rule.interval * rng.range(0.75, 1.25)
       const roll = rng.float()
       const seed = rng.int(1, 0x7fffffff)
       const speed = rng.range(0.85, 1.15)

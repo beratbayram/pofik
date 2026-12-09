@@ -171,7 +171,6 @@ const FLIGHT: Record<InsectKind, Flight> = {
 const CALM_ENV: FlightEnv = { lure: false, lureX: 0, lureY: 0, lightX: 200, lightY: 300, wind: 0 }
 
 const jitterNoise = createNoise1D(99)
-let seedCounter = 1
 
 export class Insect {
   readonly view = new Container()
@@ -202,7 +201,8 @@ export class Insect {
   /** Parts that give off light. Never tinted by time of day. */
   private readonly lit = new Container()
   private readonly glow: Sprite | null = null
-  private readonly seed = seedCounter++ * 17.31
+  /** Offset into the jitter noise, from the spawn seed. */
+  private seed = 0
   private readonly facing = new Spring(1, { freq: 3.6, damping: 0.62 })
   private ambient: number = PALETTE.white
   private wx = 0
@@ -326,6 +326,9 @@ export class Insect {
   spawn(seed: number, zone: Zone, speed: number, life: number, env: FlightEnv) {
     const rng = this.rng
     rng.reseed(seed)
+    // Jitter follows the spawn seed and the insect's own clock, not the pooled instance.
+    this.seed = (seed % 1000) * 17.31
+    this.time = 0
     this.env = env
     const fromTop = this.kind === 'fly' && rng.chance(0.2)
     const side = rng.sign()

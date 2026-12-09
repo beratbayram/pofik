@@ -118,6 +118,11 @@ export class Pond {
   /** Glows drawn on top of the tinted scenery, so they stay bright at night. */
   private lights = new Container()
   private lanternGlow: Sprite | null = null
+  /**
+   * Made once per pond, since it is rebuilt on every resize and decoration change.
+   * Not shared between games: destroying one game destroys its textures.
+   */
+  private soft: Texture | null = null
   private signText: Text | null = null
 
   private readonly rng = new Rng(7)
@@ -470,7 +475,7 @@ export class Pond {
       })
     }
 
-    const fogTex = softTexture()
+    const fogTex = this.softTexture()
     for (let i = 0; i < 6; i++) {
       const s = new Sprite(fogTex)
       s.anchor.set(0.5)
@@ -545,12 +550,15 @@ export class Pond {
     }
   }
 
+  private softTexture() {
+    if (!this.soft || this.soft.destroyed) this.soft = softTexture()
+    return this.soft
+  }
+
   private buildDecor(W: number, waterY: number, padY: number) {
     this.lights = new Container()
     this.lanternGlow = null
     this.signText = null
-    this.light.x = MOON_X
-    this.light.y = MOON_NIGHT_Y
     this.back.addChild(this.lights)
 
     if (this.decor.includes('reeds')) {
@@ -574,7 +582,8 @@ export class Pond {
     }
 
     if (this.decor.includes('lantern')) {
-      // A lantern on a post at the left edge. Moths circle it instead of the moon.
+      // A lantern on a post at the left edge. Scenery only: moths keep circling the
+      // moon, so a seeded run flies the same with or without it.
       const lampY = padY - 210
       const x = 36
       const g = new Graphics()
@@ -595,7 +604,7 @@ export class Pond {
         .stroke({ width: 1.5, color: PALETTE.ink })
       g.roundRect(x + 10, lampY - 8, 12, 5, 2).fill(PALETTE.ink)
       this.scenery.addChild(g)
-      const glow = new Sprite(softTexture())
+      const glow = new Sprite(this.softTexture())
       glow.anchor.set(0.5)
       glow.blendMode = 'add'
       glow.tint = 0xffd77a
@@ -603,8 +612,6 @@ export class Pond {
       glow.position.set(x + 16, lampY + 7)
       this.lights.addChild(glow)
       this.lanternGlow = glow
-      this.light.x = x + 16
-      this.light.y = lampY + 7
     }
 
     if (this.decor.includes('sign')) {
@@ -943,7 +950,7 @@ function drawPadShape(g: Graphics, rx: number, ry: number, notch: number, dy = 0
   g.closePath()
 }
 
-/** Soft round blob for fog banks. */
+/** Soft round blob for fog banks and the lantern glow. */
 function softTexture() {
   const size = 128
   const canvas = document.createElement('canvas')

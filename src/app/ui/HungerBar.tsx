@@ -33,6 +33,7 @@ export function HungerBar() {
     let trail = useHudStore.getState().hunger
     let trailHold = 0
     let last = performance.now()
+    let percent = -1
 
     const apply = (hunger: number, critical: boolean, burp: number) => {
       const now = performance.now()
@@ -51,6 +52,12 @@ export function HungerBar() {
       el.style.setProperty('--hunger-color', hungerColor(hunger))
       el.style.setProperty('--burp', burp.toFixed(3))
       el.classList.toggle('is-critical', critical)
+      // The meter's value for assistive tech, touched only when the whole percent changes.
+      const value = Math.round(hunger * 100)
+      if (value !== percent) {
+        percent = value
+        el.setAttribute('aria-valuenow', String(value))
+      }
       setWorried(hunger < 0.3)
     }
 

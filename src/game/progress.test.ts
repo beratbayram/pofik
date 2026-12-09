@@ -29,6 +29,7 @@ import {
   sanitizeMissions,
 } from './missions'
 import { emptyStats, recordStats, sanitizeStats } from './progress'
+import type { PreyKind } from './rules'
 
 describe('cosmetics', () => {
   it('the defaults are free', () => {
@@ -151,6 +152,18 @@ describe('missions', () => {
     const e = { type: 'catch', kinds: ['fly'], combo: 1, night: false, score: 99 } as const
     expect(advanceMissions(initialMissions(), e, 'zen').state).toEqual(initialMissions())
     expect(advanceMissions(initialMissions(), e, 'rush').state.active[1].progress).toBe(0)
+  })
+
+  it('a ladybug in the shot is not part of a multi-catch', () => {
+    const multi = MISSIONS.findIndex((m) => m.goal.type === 'multi')
+    const start = { next: multi + 1, active: [{ index: multi, progress: 0 }] }
+    const shot = (kinds: PreyKind[]) =>
+      ({ type: 'catch', kinds, combo: 1, night: false, score: 1 }) as const
+    expect(advanceMissions(start, shot(['fly', 'ladybug']), 'classic').state.active[0]).toEqual({
+      index: multi,
+      progress: 1,
+    })
+    expect(advanceMissions(start, shot(['fly', 'fly']), 'classic').completed).toHaveLength(1)
   })
 
   it('repeats with bigger targets, except combos', () => {

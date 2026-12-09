@@ -77,8 +77,9 @@ synthetic taps.
 - `useAppStore` owns persisted progress (best, per-mode bests, settings, look, hints,
   achievements, daily record and streak, stats, missions, secret looks, decorations).
   Each setter writes through `platform/storage` (keys prefixed `pofik:v1:`). Stored data
-  is sanitized on hydrate (`isAchievementId`, `sanitizeLook`, `sanitizeStats`,
-  `sanitizeMissions`, `sanitizeStreak`, `sanitizeDecor`), so keep that when adding
+  is sanitized on hydrate (`sanitizeSettings`, `sanitizeHints`, `sanitizeDaily`,
+  `isAchievementId`, `sanitizeLook`, `sanitizeStats`, `sanitizeMissions`, `sanitizeStreak`,
+  `sanitizeDecor`), so a broken or old entry can't stop the boot; keep that when adding
   persisted fields. `record(event)` turns the game's progress events into stats,
   mission progress and secret unlocks; toasts are typed (achievement, mission, secret, decor).
 
@@ -94,12 +95,16 @@ synthetic taps.
   `computeLayout` / `toWorld` in `layout.ts` convert from CSS pixels.
 - Determinism (the daily challenge and friend challenges depend on it): `Swarm` keeps one
   spawn stream per timed kind, reseeded from the run seed (`Swarm.reseed`), so the order
-  kinds come due in never changes their numbers. `eventRng` drives the fish and heron;
-  the weather and wind side come from `pickWeather` / `windSide` (own generators); `fxRng`
-  covers effects, attract mode and frenzy spawns (`Swarm.spawnExtra`). Never draw from
-  these for anything else, keep `Swarm.spawnTick` drawing the same numbers per attempt
-  whether or not the spawn is capped, append new kinds at the end of `TIMED`, and keep
-  spawn positions independent of player settings (decorations, contrast). Run-time
+  kinds come due in never changes their numbers. Spawn timers keep their overshoot, so
+  spawn times don't drift with the frame rate. Each insect reseeds its own stream and
+  jitter from its spawn seed, never from the pooled instance. `fishRng` and `heronRng`
+  drive the fish and the heron, one stream each, and the fish draws the same numbers
+  whether or not it finds prey; the weather and wind side come from `pickWeather` /
+  `windSide` (own generators); `fxRng` covers effects, attract mode and frenzy spawns
+  (`Swarm.spawnExtra`). Never draw from these for anything else, keep `Swarm.spawnTick`
+  drawing the same numbers per attempt whether or not the spawn is capped, append new
+  kinds at the end of `TIMED`, and keep spawns and flight independent of player settings
+  (decorations, contrast: the lantern is scenery, moths circle the moon). Run-time
   effects use `runTime`, not `time`. Otherwise every player's daily run changes.
 - Tunables live in `src/game/config.ts` (`CONFIG`); put new numbers there, not inline in
   entities. Pure logic (difficulty ramp, hunger, combos, sky phase) lives in `rules.ts`
@@ -169,7 +174,8 @@ The Android app (`com.beratbayram.pofik`) is built with `vite build --mode nativ
 paths, the PWA plugin disabled (no service worker), output in `dist-native/`, which is
 `webDir` in `capacitor.config.ts`. `android/` is committed; `cap sync` copies the web build
 and plugin list into it, so run `pnpm android:sync` after web changes or adding a plugin.
-Native tweaks live there: portrait lock and the removed `SCHEDULE_EXACT_ALARM` in
+Native tweaks live there: portrait lock (with `android:appCategory="game"`, without which
+Android 16+ ignores the lock on tablets and foldables) and the removed `SCHEDULE_EXACT_ALARM` in
 `AndroidManifest.xml`, immersive system bars in `MainActivity.java` (with
 `SystemBars.hidden` in the Capacitor config), the splash colors in `styles.xml`, the
 notification icon `drawable/ic_stat_pofik.xml`. The launcher icons in `res/mipmap-*` were

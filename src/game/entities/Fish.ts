@@ -74,6 +74,8 @@ export class Fish {
   cancel() {
     this.state = 'idle'
     this.target = null
+    // Cut short mid-leap: the insect in its mouth goes too, or it would hang there caught.
+    this.prey?.swallow()
     this.prey = null
     this.view.visible = false
     this.shadow.visible = false
@@ -118,7 +120,6 @@ export class Fish {
       return 'apex'
     }
     if (u >= 1) {
-      this.prey?.swallow()
       this.cancel()
       return 'splash'
     }

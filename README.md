@@ -29,21 +29,21 @@ Open `http://localhost:5173/`. `pnpm dev` also listens on your LAN, so you can o
 printed `Network` URL on a phone on the same Wi-Fi. That is the best way to judge feel,
 sound and haptics.
 
-| Script              | What it does                                               |
-| ------------------- | ---------------------------------------------------------- |
-| `pnpm dev`          | Dev server with HMR (LAN accessible)                       |
-| `pnpm build`        | Type-check, production build, service worker               |
-| `pnpm preview`      | Serve the production build (LAN accessible)                |
-| `pnpm typecheck`    | `tsc -b`                                                   |
-| `pnpm lint`         | oxlint                                                     |
-| `pnpm format`       | Prettier                                                   |
-| `pnpm test`         | Vitest (rules, progress, i18n, platform, lib)              |
-| `pnpm android:sync` | Build the app's web bundle and copy it into `android/`     |
-| `pnpm android:open` | Open the Android project in Android Studio                 |
-| `pnpm android:run`  | Build the app and install it on a connected phone/emulator |
-| `pnpm ios:sync`     | Build the app's web bundle and copy it into `ios/`         |
-| `pnpm ios:open`     | Open the iOS project in Xcode                              |
-| `pnpm ios:run`      | Build the app and install it on an iPhone or simulator     |
+| Script              | What it does                                                  |
+| ------------------- | ------------------------------------------------------------- |
+| `pnpm dev`          | Dev server with HMR (LAN accessible)                          |
+| `pnpm build`        | Type-check, production build, service worker                  |
+| `pnpm preview`      | Serve the production build (LAN accessible)                   |
+| `pnpm typecheck`    | `tsc -b`                                                      |
+| `pnpm lint`         | oxlint                                                        |
+| `pnpm format`       | Prettier                                                      |
+| `pnpm test`         | Vitest (rules, progress, store, sharing, i18n, platform, lib) |
+| `pnpm android:sync` | Build the app's web bundle and copy it into `android/`        |
+| `pnpm android:open` | Open the Android project in Android Studio                    |
+| `pnpm android:run`  | Build the app and install it on a connected phone/emulator    |
+| `pnpm ios:sync`     | Build the app's web bundle and copy it into `ios/`            |
+| `pnpm ios:open`     | Open the iOS project in Xcode                                 |
+| `pnpm ios:run`      | Build the app and install it on an iPhone or simulator        |
 
 ### URL flags
 
@@ -120,8 +120,8 @@ Skin and hat unlock scores are in `src/game/cosmetics.ts`.
   seed and score (`src/app/sharing.ts`); opening it offers the same run with the score to
   beat.
 - **Missions** (`src/game/missions.ts`): three active goals from an endless list, counted
-  in every mode but Zen. Finished missions unlock pond decorations (cattails, a lantern
-  that moths circle, a score sign).
+  in every mode but Zen. Finished missions unlock pond decorations (cattails, a lantern,
+  a score sign). They are scenery only, so seeded runs play the same with or without them.
 - **Lifetime stats** (`src/game/progress.ts`): insects per kind, ouches, play time, bests.
   The game reports run events through `GameOptions.progress`; the app keeps stats,
   missions and secret looks in its store.

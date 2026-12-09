@@ -59,23 +59,31 @@ export class KeyValueStore {
     this.backend = this.createBackend()
     if (!this.backend) return
     const backend = this.backend
+    const readKeys = () => Promise.resolve().then(() => backend.keys())
+    let all: string[]
     try {
-      const keys = (await backend.keys()).filter((k) => k.startsWith(this.prefix))
-      // One unreadable entry falls back to its default instead of dropping the rest.
-      const values = await Promise.allSettled(keys.map(async (k) => backend.getItem(k)))
-      keys.forEach((full, i) => {
-        const result = values[i]
-        if (result.status === 'rejected' || result.value === null) return
-        const raw = result.value
-        try {
-          this.cache.set(full.slice(this.prefix.length), JSON.parse(raw))
-        } catch {
-          // Ignore corrupted entries; defaults take over.
-        }
-      })
-    } catch {
+      // Asked twice before giving up, since giving up means a session without saving.
+      all = await readKeys().catch(readKeys)
+    } catch (error) {
+      // Nothing could be read, so keep this session in memory: writing now would
+      // replace the player's stored progress with a fresh start.
+      console.warn('Pofik: storage unavailable, progress is not saved this session', error)
       this.backend = null
+      return
     }
+    const keys = all.filter((k) => k.startsWith(this.prefix))
+    // One unreadable entry falls back to its default instead of dropping the rest.
+    const values = await Promise.allSettled(keys.map(async (k) => backend.getItem(k)))
+    keys.forEach((full, i) => {
+      const result = values[i]
+      if (result.status === 'rejected' || result.value === null) return
+      const raw = result.value
+      try {
+        this.cache.set(full.slice(this.prefix.length), JSON.parse(raw))
+      } catch {
+        // Ignore corrupted entries; defaults take over.
+      }
+    })
   }
 
   get<T>(key: string, fallback: T): T {

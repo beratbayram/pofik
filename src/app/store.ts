@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { nextStreak, sanitizeStreak, NO_STREAK, type Streak } from '../game/daily'
+import { isDayKey, nextStreak, sanitizeStreak, NO_STREAK, type Streak } from '../game/daily'
 import type { DeathCause, GameEvents } from '../game/Game'
 import {
   advanceMissions,
@@ -169,6 +169,48 @@ let toastId = 0
 export const dailyBestFor = (daily: DailyRecord | null, day: string) =>
   daily?.day === day ? daily.best : 0
 
+/** Whether the daily for a day was finished, even with a score of 0. */
+export const playedDaily = (daily: DailyRecord | null, day: string) => daily?.day === day
+
+/** A stored score: a whole number, 0 when missing or broken. */
+const points = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.floor(v) : 0)
+
+/** A stored list, empty when missing or broken. */
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
+
+/** Stored settings with anything missing or of the wrong type back to its default. */
+export function sanitizeSettings(value: unknown): Settings {
+  const raw = (value ?? {}) as Partial<Record<keyof Settings, unknown>>
+  const flag = (key: Exclude<keyof Settings, 'lang'>) => {
+    const v = raw[key]
+    return typeof v === 'boolean' ? v : DEFAULT_SETTINGS[key]
+  }
+  return {
+    sound: flag('sound'),
+    music: flag('music'),
+    haptics: flag('haptics'),
+    contrast: flag('contrast'),
+    // Follow the device language until the player picks one.
+    lang: LANGS.includes(raw.lang as Lang) ? (raw.lang as Lang) : detectLang(),
+  }
+}
+
+/** Stored hints, with anything but `true` still to be shown. */
+export function sanitizeHints(value: unknown): Record<HintKind, boolean> {
+  const raw = (value ?? {}) as Partial<Record<HintKind, unknown>>
+  return {
+    tapFly: raw.tapFly === true,
+    avoidBee: raw.avoidBee === true,
+    holdStill: raw.holdStill === true,
+  }
+}
+
+/** The stored daily record, or none when it is missing or broken. */
+export function sanitizeDaily(value: unknown): DailyRecord | null {
+  const raw = (value ?? {}) as Partial<Record<keyof DailyRecord, unknown>>
+  return isDayKey(raw.day) ? { day: raw.day, best: points(raw.best) } : null
+}
+
 export const useAppStore = create<AppState>()((set, get) => ({
   screen: 'boot',
   settings: DEFAULT_SETTINGS,
@@ -191,27 +233,23 @@ export const useAppStore = create<AppState>()((set, get) => ({
   applyUpdate: null,
 
   hydrate() {
-    const best = storage.get('best', 0)
-    const achievements = storage.get<unknown[]>('achievements', []).filter(isAchievementId)
-    const stored = storage.get<Partial<Settings>>('settings', {})
-    // Follow the device language until the player picks one.
-    const lang = stored.lang && LANGS.includes(stored.lang) ? stored.lang : detectLang()
-    const modeBest = storage.get<Partial<Record<RecordMode, unknown>>>('modeBest', {})
+    // Every stored value is checked, so an old or broken entry can't stop the boot.
+    const best = points(storage.get('best', 0))
+    const modeBest = (storage.get('modeBest', null) ?? {}) as Partial<Record<RecordMode, unknown>>
     const stats = sanitizeStats(storage.get('stats', null))
-    const secrets = storage.get<unknown[]>('secrets', []).filter(isSecretId)
-    const record = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.floor(v) : 0)
+    const secrets = list(storage.get('secrets', null)).filter(isSecretId)
     set({
-      settings: { ...DEFAULT_SETTINGS, ...stored, lang },
+      settings: sanitizeSettings(storage.get('settings', null)),
       best,
-      modeBest: { rush: record(modeBest.rush), sharp: record(modeBest.sharp) },
-      hints: { ...DEFAULT_HINTS, ...storage.get('hints', DEFAULT_HINTS) },
-      achievements,
+      modeBest: { rush: points(modeBest.rush), sharp: points(modeBest.sharp) },
+      hints: sanitizeHints(storage.get('hints', null)),
+      achievements: list(storage.get('achievements', null)).filter(isAchievementId),
       look: sanitizeLook(storage.get('look', null), best, secrets),
       stats,
       missions: sanitizeMissions(storage.get('missions', null)),
       secrets,
       decor: sanitizeDecor(storage.get('decor', null), stats.missions),
-      daily: storage.get<DailyRecord | null>('daily', null),
+      daily: sanitizeDaily(storage.get('daily', null)),
       streak: sanitizeStreak(storage.get('streak', null)),
     })
   },
@@ -238,7 +276,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   record(event) {
     const state = get()
-    const stats = recordStats(state.stats, event)
+    let stats = recordStats(state.stats, event)
     const toasts: ToastData[] = []
     let missions = state.missions
 
@@ -248,7 +286,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
       missions = result.state
       for (const done of result.completed) {
         toasts.push({ type: 'mission', mission: done.index })
-        const before = stats.missions++
+        // A new object: `recordStats` hands back the stored one for events it doesn't count.
+        const before = stats.missions
+        stats = { ...stats, missions: before + 1 }
         for (const d of DECOR) {
           if (before < d.missions && stats.missions >= d.missions)
             toasts.push({ type: 'decor', decor: d.id })

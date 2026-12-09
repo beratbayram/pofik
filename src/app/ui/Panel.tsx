@@ -1,4 +1,4 @@
-import { m } from 'motion/react'
+import { m, useIsPresent } from 'motion/react'
 import type { ReactNode } from 'react'
 import { bouncy } from '../motion'
 import { useT } from '../useT'
@@ -17,9 +17,12 @@ interface PanelProps {
  */
 export function Panel({ title, onClose, children }: PanelProps) {
   const t = useT()
+  // Fading out: taps must not close or start anything any more.
+  const present = useIsPresent()
   return (
     <m.div
       className="overlay"
+      inert={!present}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

@@ -220,8 +220,13 @@ export class Game {
   private readonly opts: GameOptions
   /** Effects and attract mode. Never seeded, so it can't disturb seeded spawns. */
   private readonly fxRng = new Rng()
-  /** Pond events (fish, heron). Seeded from the run seed but separate from spawns. */
-  private readonly eventRng = new Rng()
+  /**
+   * Pond events, seeded from the run seed but separate from spawns. The fish and
+   * the heron get a stream each, so how often the fish finds prey (which depends
+   * on the player) never moves the heron.
+   */
+  private readonly fishRng = new Rng()
+  private readonly heronRng = new Rng()
   private readonly clock = new StepClock()
   private readonly root = new Container()
   private readonly camera = new Container()
@@ -388,11 +393,12 @@ export class Game {
     this.runBestCombo = 1
     this.runStings = 0
     this.swarm.reseed(runSeed)
-    this.eventRng.reseed(runSeed ^ 0x2b7e1516)
+    this.fishRng.reseed(runSeed ^ 0x2b7e1516)
+    this.heronRng.reseed(runSeed ^ 0x28aed2a6)
     this.setWeather(pickWeather(runSeed))
     this.windDir = windSide(runSeed)
-    this.fishTimer = CONFIG.fish.start + this.eventRng.range(...CONFIG.fish.interval) * 0.3
-    this.heronTimer = CONFIG.heron.start + this.eventRng.range(0, 12)
+    this.fishTimer = CONFIG.fish.start + this.fishRng.range(...CONFIG.fish.interval) * 0.3
+    this.heronTimer = CONFIG.heron.start + this.heronRng.range(0, 12)
     this.fish.cancel()
     this.heron.cancel()
     this.pofik.setHiding(false)
@@ -674,7 +680,7 @@ export class Game {
       this.comboTimer -= dt
       if (this.comboTimer <= 0) this.chain = 0
     }
-    if (this.runTime >= 120 && this.rules.hunger) this.achieve('survive2m')
+    if (this.runTime - this.runStart >= 120 && this.rules.hunger) this.achieve('survive2m')
 
     this.idleTime += dt
     if (this.idleTime > CONFIG.yawnAfter && !this.tongue.busy && this.stun <= 0) {
@@ -722,7 +728,7 @@ export class Game {
     if (!this.rules.hazards) return
     this.heronTimer -= dt
     if (this.heronTimer <= 0 && !this.heron.busy) {
-      this.heronTimer = this.eventRng.range(...CONFIG.heron.interval)
+      this.heronTimer = this.heronRng.range(...CONFIG.heron.interval)
       this.startHeron()
     }
   }
@@ -1095,9 +1101,10 @@ export class Game {
     if (kinds.includes('firefly')) this.achieve('firefly')
     if (kinds.includes('moth')) this.achieve('moth')
     if (n >= 3) this.achieve('multi3')
-    if (multiplier >= 5) this.achieve('combo5')
     if (this.streak >= 10) this.achieve('streak10')
-    if (this.score >= 100) this.achieve('score100')
+    // Zen shows no score or combo, so it can't earn the records that need them.
+    if (this.rules.score && multiplier >= 5) this.achieve('combo5')
+    if (this.rules.score && this.score >= 100) this.achieve('score100')
   }
 
   private recordCatch(kinds: PreyKind[]) {
@@ -1361,10 +1368,12 @@ export class Game {
     if (!fish.busy && (this.mode === 'playing' || this.mode === 'attract')) {
       this.fishTimer -= dt
       if (this.fishTimer <= 0) {
-        const rng = this.mode === 'playing' ? this.eventRng : this.fxRng
+        const rng = this.mode === 'playing' ? this.fishRng : this.fxRng
         this.fishTimer = rng.range(...CONFIG.fish.interval)
+        // Drawn whether or not there is prey, so every attempt takes the same numbers.
+        const dir = rng.sign()
         const target = this.lowestPrey()
-        if (target) fish.lurk(target, this.layout.waterY, rng.sign())
+        if (target) fish.lurk(target, this.layout.waterY, dir)
       }
     }
     if (fish.state === 'lurk' && this.fxRng.chance(dt * 9)) {
@@ -1425,7 +1434,7 @@ export class Game {
   private startHeron() {
     const { worldW, worldH } = this.layout
     const y = (this.zone.top + this.zone.bottom) / 2 - 40
-    this.heron.start(this.eventRng.sign(), worldW, worldH, y)
+    this.heron.start(this.heronRng.sign(), worldW, worldH, y)
     this.heronAlert.show()
     this.opts.sound.heronCall()
     this.opts.haptics.warn()

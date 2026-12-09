@@ -112,7 +112,8 @@ function measure(
     case 'catch':
       return e.type === 'catch' ? { add: e.kinds.filter((k) => k === goal.kind).length } : null
     case 'multi':
-      return e.type === 'catch' ? { reach: e.kinds.length } : null
+      // Ladybugs ride along but don't count, as in the game's own score.
+      return e.type === 'catch' ? { reach: e.kinds.filter((k) => k !== 'ladybug').length } : null
     case 'combo':
       return e.type === 'catch' ? { reach: e.combo } : null
     case 'comboNight':

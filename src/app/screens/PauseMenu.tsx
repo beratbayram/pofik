@@ -1,4 +1,4 @@
-import { m } from 'motion/react'
+import { m, useIsPresent } from 'motion/react'
 import * as actions from '../actions'
 import { useGame } from '../gameContext'
 import { popUp, stagger } from '../motion'
@@ -10,9 +10,12 @@ import { SettingsToggles } from '../ui/SettingsToggles'
 export function PauseMenu() {
   const game = useGame()
   const t = useT()
+  // Fading out: a second tap must not resume or restart again.
+  const present = useIsPresent()
   return (
     <m.div
       className="overlay"
+      inert={!present}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

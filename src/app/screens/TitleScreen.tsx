@@ -1,10 +1,11 @@
-import { m } from 'motion/react'
-import { currentStreak, dailyDate, dailyKey } from '../../game/daily'
+import { m, useIsPresent } from 'motion/react'
+import { currentStreak, dailyDate } from '../../game/daily'
 import { locale } from '../../i18n'
 import * as actions from '../actions'
 import { useGame } from '../gameContext'
 import { popUp, stagger } from '../motion'
-import { dailyBestFor, useAppStore } from '../store'
+import { dailyBestFor, playedDaily, useAppStore } from '../store'
+import { useToday } from '../useToday'
 import { useLang, useT } from '../useT'
 import { Button, IconButton } from '../ui/Button'
 import {
@@ -32,14 +33,17 @@ export function TitleScreen() {
   const lang = useLang()
   const best = useAppStore((s) => s.best)
   const daily = useAppStore((s) => s.daily)
-  const streak = useAppStore((s) => currentStreak(s.streak, dailyKey()))
+  const today = useToday()
+  const streak = useAppStore((s) => currentStreak(s.streak, today))
   const challenge = useAppStore((s) => s.challenge)
   const setScreen = useAppStore((s) => s.setScreen)
   const updateReady = useAppStore((s) => s.updateReady)
   const applyUpdate = useAppStore((s) => s.applyUpdate)
 
-  const today = dailyKey()
+  const played = playedDaily(daily, today)
   const todayBest = dailyBestFor(daily, today)
+  // Fading out: a second tap on Play must not reach these buttons.
+  const present = useIsPresent()
   const dayLabel = new Intl.DateTimeFormat(locale(lang), { day: 'numeric', month: 'short' }).format(
     dailyDate(today),
   )
@@ -47,6 +51,7 @@ export function TitleScreen() {
   return (
     <m.section
       className="screen title-screen"
+      inert={!present}
       variants={stagger()}
       initial="hidden"
       animate="show"
@@ -103,7 +108,7 @@ export function TitleScreen() {
             {t('title.modes')}
           </Button>
         </div>
-        {(todayBest > 0 || streak > 0) && (
+        {(played || streak > 0) && (
           <span className="title-note">
             {streak > 0 && (
               <span className="title-note__streak">
@@ -111,7 +116,7 @@ export function TitleScreen() {
                 {t('title.streak', { n: streak })}
               </span>
             )}
-            {todayBest > 0 && <span>{t('title.dailyBest', { n: todayBest })}</span>}
+            {played && <span>{t('title.dailyBest', { n: todayBest })}</span>}
           </span>
         )}
       </m.div>

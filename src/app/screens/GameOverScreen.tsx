@@ -1,4 +1,4 @@
-import { AnimatePresence, m } from 'motion/react'
+import { AnimatePresence, m, useIsPresent } from 'motion/react'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { sfx } from '../../audio'
 import { easeOutCubic } from '../../lib/math'
@@ -61,6 +61,8 @@ export function GameOverScreen() {
   const shown = useCountUp(run?.score ?? 0)
   const counted = run ? shown >= run.score : false
   const [busy, setBusy] = useState(false)
+  // Fading out: taps go to the new run, not to these buttons.
+  const present = useIsPresent()
 
   useEffect(() => {
     if (shown > 0) sfx.countTick(shown)
@@ -91,6 +93,7 @@ export function GameOverScreen() {
   return (
     <m.div
       className="overlay"
+      inert={!present}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
