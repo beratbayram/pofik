@@ -29,7 +29,8 @@ export function watchVisibility(onHide: () => void, onShow: () => void) {
 /**
  * Android's back button or gesture. `onBack` returns false when there is
  * nothing to close, and the app then goes to the background like any other
- * app at its first screen. Does nothing on the web.
+ * app at its first screen. Does nothing on the web or on iOS, which has no
+ * back button.
  */
 export function watchBackButton(onBack: () => boolean) {
   if (!isNative) return () => {}

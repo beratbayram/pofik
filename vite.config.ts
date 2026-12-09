@@ -6,8 +6,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 const isTest = Boolean(process.env.VITEST)
 
 export default defineConfig(({ mode }) => {
-  // The web build is served from the root of pofik.beratbayram.com. The Android
-  // app (`--mode native`) loads files from disk: relative paths, no service worker.
+  // The web build is served from the root of pofik.beratbayram.com. The Android and
+  // iOS apps (`--mode native`) load files from disk: relative paths, no service worker.
   const native = mode === 'native'
   const base = native ? './' : '/'
 
@@ -39,6 +39,8 @@ export default defineConfig(({ mode }) => {
           },
           workbox: {
             globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+            // Baloo 2 ships Devanagari and Vietnamese files that English and Turkish never load.
+            globIgnores: ['**/*-devanagari-*', '**/*-vietnamese-*'],
             cleanupOutdatedCaches: true,
           },
         }),

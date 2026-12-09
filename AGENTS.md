@@ -3,10 +3,10 @@
 This file provides guidance to coding agents when working with code in this repository.
 
 Pofik is a portrait, mobile-first web game (React 19, PixiJS 8, TypeScript, Vite 8) shipped
-as an offline-capable PWA and, through Capacitor 9, as an Android app from the same code.
-Package manager is pnpm, Node >= 22.12. `README.md` has the player-facing rules, deploy
-setup and the Android workflow; `IDEAS.md` holds parked ideas and `TODO.md` the open
-Android work.
+as an offline-capable PWA and, through Capacitor 9, as Android and iOS apps from the same
+code. Package manager is pnpm, Node >= 22.12. `README.md` has the player-facing rules,
+deploy setup and the Android and iOS workflows; `IDEAS.md` holds parked ideas and `TODO.md`
+the open app work.
 
 ## Commands
 
@@ -24,9 +24,14 @@ pnpm test:watch
 pnpm android:sync                      # tsc -b, vite build --mode native, cap sync android
 pnpm android:open                      # open android/ in Android Studio
 pnpm android:run                       # android:sync, then install on a device or emulator
+pnpm ios:sync                          # tsc -b, vite build --mode native, cap sync ios
+pnpm ios:open                          # open ios/App in Xcode
+pnpm ios:run                           # ios:sync, then install on a device or simulator
 ```
 
-The Android commands past `android:sync` need Android Studio (its bundled JDK 21 and SDK 37).
+The Android commands past `android:sync` need Android Studio (its bundled JDK 21 and SDK 37),
+the iOS ones past `ios:sync` need Xcode. `ios:sync` itself only needs Node: the iOS project
+uses Swift Package Manager, no CocoaPods.
 
 Tests run in Vitest's `node` environment: no DOM, no Pixi.
 
@@ -49,7 +54,7 @@ synthetic taps.
 - `src/app/` is the React UI layered over the canvas: screens, HUD, zustand stores.
 - `src/audio/`, `src/platform/`, `src/i18n/`, `src/lib/` are leaf modules.
 - Boot order (`src/main.tsx`): `storage.init()` (async), store `hydrate()`, `setLang`,
-  `audio.install()`, then the Fredoka font and `monetization.init()`, then render. Pixi
+  `audio.install()`, then the Baloo 2 font and `monetization.init()`, then render. Pixi
   text needs the font loaded first. Storage reads are synchronous after `init()`.
 
 ### React and game bridge
@@ -145,12 +150,12 @@ them. In the app: storage is Capacitor Preferences (async, so `KeyValueStore` lo
 everything in `init()` and writes in the background), haptics, share, keep-awake,
 `@capacitor/app` pause/resume next to `visibilitychange`, and local notifications for the
 daily reminder (permission asked when the first one is scheduled). `notifications` is a
-no-op on the web and the badge a no-op in the app.
+no-op on the web and the badge a no-op in the apps.
 Android's back button goes through `watchBackButton` to `actions.back`, which pauses a run,
 closes menus or leaves the game-over screen, and sends the app to the background at the title.
-Links shared from the app use `WEB_URL`, since the app's own origin is local.
+Links shared from the apps use `WEB_URL`, since their own origin is local.
 The monetization provider is picked from `?ads=`, else mock in dev and the no-op provider
-in production (the app included).
+in production (the apps included).
 
 ### Deploy constraints
 
@@ -168,6 +173,22 @@ Native tweaks live there: portrait lock and the removed `SCHEDULE_EXACT_ALARM` i
 `SystemBars.hidden` in the Capacitor config), the splash colors in `styles.xml`, the
 notification icon `drawable/ic_stat_pofik.xml`. The launcher icons in `res/mipmap-*` were
 rendered from `public/pofik.svg`; re-render them if the icon changes.
+
+The iOS app (same bundle id) wraps the same `dist-native/` build. `ios/` is committed, the
+synced web build and generated config inside it are not; run `pnpm ios:sync` after web
+changes, adding a plugin, or a fresh `pnpm install` (sync rewrites the plugins'
+`Package.swift` files in `node_modules` to point at `ios/App/CapApp-SPM/symlinks/`).
+`CapApp-SPM/Package.swift` is generated; don't edit it. The template is SwiftUI
+(`App.swift` hosts `CAPBridgeViewController` through `CapacitorView`), so full screen is
+set there with SwiftUI modifiers rather than through `SystemBars`. Other native tweaks:
+iPhone portrait lock (iPads keep all four orientations through the `~ipad` key),
+`CFBundleLocalizations` (en, tr; WKWebView's `navigator.language` follows the app's
+localizations, not the device's) and `ITSAppUsesNonExemptEncryption` in `Info.plist`; the
+launch screen (`LaunchScreen.storyboard`, the Android splash color and the frog from
+`Splash.imageset`); `PrivacyInfo.xcprivacy`, which declares the `UserDefaults` use behind
+Preferences. The app icon (`AppIcon.appiconset`, 1024 px, no alpha) and launch images were rendered from
+`public/pofik.svg`; re-render them if the icon changes. A new required-reason API in a
+plugin goes into the privacy manifest.
 
 ## Conventions
 

@@ -2,10 +2,10 @@ import { KeepAwake } from '@capacitor-community/keep-awake'
 import { isNative } from './native'
 
 /**
- * Keeps the screen on during a run: a window flag in the app (keep-awake
- * plugin), Screen Wake Lock on the web (Safari 16.4+, Chrome 84+). Browsers
- * drop the lock when the page is hidden, so `restore()` takes it again on
- * return; the app's flag survives backgrounding.
+ * Keeps the screen on during a run: the keep-awake plugin in the apps (a window
+ * flag on Android, the idle timer on iOS), Screen Wake Lock on the web (Safari
+ * 16.4+, Chrome 84+). Browsers drop the lock when the page is hidden, so
+ * `restore()` takes it again on return; the apps keep theirs in the background.
  */
 let sentinel: WakeLockSentinel | null = null
 let wanted = false

@@ -20,24 +20,60 @@
 }
 
 .title-screen {
-  padding-top: calc(var(--safe-top) + 9cqh);
+  /* The logo always starts below the settings toggles (2.9em buttons plus their shadow). */
+  --below-corner: calc(var(--safe-top) + 3.5em + 4px);
+  padding-top: max(calc(var(--safe-top) + 9cqh), var(--below-corner));
   gap: 0.8em;
+}
+
+/* A friend's challenge stands in for the daily and modes buttons until it is closed. */
+.title-screen:has(.challenge-card) :is(.title-actions__row, .title-note) {
+  display: none;
 }
 
 /* Short phones: tighter spacing and a smaller logo, so the menu stays above Pofik. */
 @container (max-height: 720px) {
   .title-screen {
-    padding-top: calc(var(--safe-top) + 4.5cqh);
+    padding-top: var(--below-corner);
     gap: 0.55em;
   }
 
   .title-screen .logo {
-    font-size: clamp(56px, 19cqw, 92px);
+    font-size: clamp(52px, 16.5cqw, 84px);
   }
 
   .title-actions {
     margin-top: 1cqh;
     gap: 0.6em;
+  }
+
+  /* The streak line takes the tagline's room. */
+  .title-screen:has(.title-note) .tagline {
+    display: none;
+  }
+}
+
+/* Very short (a small iPhone in Safari with its bars): Pofik sits higher, so the tagline goes. */
+@container (max-height: 600px) {
+  .title-screen {
+    gap: 0.4em;
+  }
+
+  .title-screen .tagline {
+    display: none;
+  }
+
+  .title-screen .logo {
+    font-size: clamp(44px, 12cqw, 64px);
+  }
+
+  .title-actions {
+    margin-top: 0;
+    gap: 0.45em;
+  }
+
+  .title-actions .btn--lg {
+    font-size: 1.35em;
   }
 }
 
@@ -129,8 +165,15 @@
 .title-row {
   display: flex;
   align-items: center;
-  gap: 0.55em;
+  gap: 0.4em;
   pointer-events: auto;
+}
+
+/* Phones up to 375px wide: Turkish "En iyi" needs the room. */
+@container (max-width: 380px) {
+  .title-row {
+    gap: 0.3em;
+  }
 }
 
 .breathe {
@@ -157,6 +200,7 @@
   background: var(--cream);
   box-shadow: var(--drop-sm);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .chip strong {

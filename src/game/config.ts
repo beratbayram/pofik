@@ -112,6 +112,13 @@ export const CONFIG = {
   /** The spider's silk is sticky: a tongue that crosses it snags and comes back empty. */
   spider: { threadTop: -90, snagRadius: 6 },
 
+  /**
+   * A leaving insect is gone once it is this far outside the world. Wide screens show past
+   * the world's sides, so insects fade in after spawning (seconds) and fade out over the
+   * last `fadeOut` units before they go.
+   */
+  exit: { side: 80, top: 100, bottom: 80, fadeIn: 0.35, fadeOut: 80 },
+
   spawn: {
     firstFly: 0.35,
     rampTime: 120,

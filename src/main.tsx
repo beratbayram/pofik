@@ -1,4 +1,4 @@
-import '@fontsource-variable/fredoka'
+import '@fontsource-variable/baloo-2'
 import './app/styles/tokens.css'
 import './app/styles/global.css'
 import './app/styles/ui.css'

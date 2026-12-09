@@ -17,7 +17,7 @@
   --freeze: #6cc8ff;
   --double: #a07bff;
 
-  --font: 'Fredoka Variable', 'Fredoka', ui-rounded, system-ui, sans-serif;
+  --font: 'Baloo 2 Variable', 'Baloo 2', ui-rounded, system-ui, sans-serif;
 
   --safe-top: max(14px, env(safe-area-inset-top));
   --safe-bottom: max(14px, env(safe-area-inset-bottom));

@@ -28,8 +28,8 @@ export function localStorageBackend(): StorageBackend | null {
 }
 
 /**
- * Capacitor Preferences (SharedPreferences on Android), so progress doesn't
- * depend on the WebView's origin or its site data.
+ * Capacitor Preferences (SharedPreferences on Android, UserDefaults on iOS), so
+ * progress doesn't depend on the WebView's origin or its site data.
  */
 export function preferencesBackend(): StorageBackend {
   return {

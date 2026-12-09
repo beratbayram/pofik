@@ -24,7 +24,7 @@ const none: Notifications = {
   async cancelDailyReminder() {},
 }
 
-/** Asks for permission the first time a reminder is scheduled (Android 13+). */
+/** Asks for permission the first time a reminder is scheduled (Android 13+, iOS). */
 async function allowed() {
   const { display } = await LocalNotifications.checkPermissions()
   if (display === 'granted') return true

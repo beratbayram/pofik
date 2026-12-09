@@ -16,7 +16,7 @@ missions, lifetime stats, skins and hats (some secret), pond decorations, achiev
 synthesized music that follows the combo, and a Turkish and English UI.
 
 Built with React, PixiJS and TypeScript. Ships as an installable, offline-capable PWA, and
-as an Android app built from the same code with Capacitor (see below).
+as Android and iOS apps built from the same code with Capacitor (see below).
 
 ## Getting started
 
@@ -41,6 +41,9 @@ sound and haptics.
 | `pnpm android:sync` | Build the app's web bundle and copy it into `android/`     |
 | `pnpm android:open` | Open the Android project in Android Studio                 |
 | `pnpm android:run`  | Build the app and install it on a connected phone/emulator |
+| `pnpm ios:sync`     | Build the app's web bundle and copy it into `ios/`         |
+| `pnpm ios:open`     | Open the iOS project in Xcode                              |
+| `pnpm ios:run`      | Build the app and install it on an iPhone or simulator     |
 
 ### URL flags
 
@@ -136,7 +139,7 @@ Skin and hat unlock scores are in `src/game/cosmetics.ts`.
 
 - iOS only allows audio after a tap, so the audio context unlocks on the first gesture.
 - The Vibration API exists on Android browsers only. The vibration toggle is hidden where
-  it is unsupported; the Android app uses native haptics.
+  it is unsupported; the Android and iOS apps use native haptics.
 - Portrait only. Phones held sideways see a "turn your phone" overlay and the game pauses.
 - The game pauses automatically when the tab or app goes to the background.
 - The screen stays on during a run (Screen Wake Lock, where supported).
@@ -196,9 +199,43 @@ What differs from the web build, all behind `src/platform/`:
 What is left before a Play Store release (signing, versioning, the store listing) and
 after it is listed in `TODO.md`.
 
+## iOS app (Capacitor)
+
+The iOS project lives in `ios/` (bundle id `com.beratbayram.pofik`) and wraps the same
+`dist-native/` build as the Android app. It uses Swift Package Manager, so there is no
+CocoaPods step.
+
+You need Xcode. Then:
+
+```bash
+pnpm ios:sync   # after every web change, and once after a fresh pnpm install
+pnpm ios:open   # build, run and sign from Xcode
+```
+
+or `pnpm ios:run` to pick a simulator or connected iPhone from the terminal. For quick
+iteration, keep `pnpm dev` running and use `pnpm exec cap run ios --url http://localhost:5173`
+on a simulator (on an iPhone, your Mac's LAN address instead of `localhost`).
+
+Besides what the Android app does differently from the web build (native storage, haptics,
+share sheet, screen kept on, daily reminder, shared links pointing to the website), on iOS:
+
+- The game runs full screen: no status bar, the home indicator fades out, and a swipe from
+  the top or bottom edge only shows the system's grabber the first time, so fast taps near
+  the edges don't leave the game (`ios/App/App/App.swift`).
+- iPhones are locked to portrait. iPads turn freely (`UISupportedInterfaceOrientations~ipad`)
+  and the game fills the whole screen there; the phone-shaped frame is for desktop browsers
+  only.
+- The launch screen is the frog on the sky color, like the Android splash.
+- There is no back button: a run pauses from the pause button or when the app goes to the
+  background.
+- `PrivacyInfo.xcprivacy` declares the one required-reason API the app uses (`UserDefaults`,
+  behind Preferences) and no data collection.
+
+What is left before an App Store release is listed in `TODO.md`.
+
 ## Ads and purchases
 
 `src/platform/monetization/` defines the interface the game uses: gameplay start/stop,
 a rewarded "continue" on the game-over screen (once per run), a frequency-capped
-interstitial between runs, and a remove-ads entitlement. The web build and the Android app
-ship the no-op provider, so none of this shows up for players yet.
+interstitial between runs, and a remove-ads entitlement. The web build and the apps ship
+the no-op provider, so none of this shows up for players yet.

@@ -191,6 +191,8 @@ export class Insect {
   trailTimer = 0
   /** What a power-up beetle does when eaten. Picked on spawn. */
   power: PowerKind = 'frenzy'
+  /** Fades in after spawning and out on the way off screen. Visual only. */
+  private alpha = 0
 
   private readonly flight: Flight
   /** Own random stream, reseeded on spawn, so seeded runs fly the same way for everyone. */
@@ -375,8 +377,9 @@ export class Insect {
       this.vx = 0
       this.vy = speed
     }
+    this.alpha = 0
     this.view.visible = true
-    this.view.alpha = 1
+    this.view.alpha = 0
     this.view.rotation = 0
   }
 
@@ -432,8 +435,10 @@ export class Insect {
     if (Math.abs(this.vx) > 14) this.facing.target = Math.sign(this.vx)
     this.facing.step(dt)
     if (this.state === 'caught' || this.state === 'gone') return
+    const fadeIn = clamp(this.age / CONFIG.exit.fadeIn, 0, 1)
     if (this.kind === 'spider') {
       this.updateSpider(dt)
+      this.alpha = fadeIn
       return
     }
 
@@ -494,13 +499,18 @@ export class Insect {
       if (this.y < zone.top) this.vy += (zone.top - this.y) * 8 * dt
     }
 
-    if (this.state === 'leave') {
-      const out =
-        this.x < -80 || this.x > zone.worldW + 80 || this.y < -100 || this.y > zone.worldH + 80
-      if (out) {
-        this.state = 'gone'
-        this.view.visible = false
-      }
+    // How far the insect still is from where it would be gone, on its nearest side.
+    const { side, top, bottom, fadeOut } = CONFIG.exit
+    const room = Math.min(
+      this.x + side,
+      zone.worldW + side - this.x,
+      this.y + top,
+      zone.worldH + bottom - this.y,
+    )
+    this.alpha = Math.min(fadeIn, clamp(room / fadeOut, 0, 1))
+    if (this.state === 'leave' && room < 0) {
+      this.state = 'gone'
+      this.view.visible = false
     }
   }
 
@@ -513,6 +523,7 @@ export class Insect {
     const caught = this.state === 'caught'
     const bob = caught ? 0 : Math.sin(this.time * this.flight.bobHz + this.seed) * 2.2
     this.view.position.set(this.x, this.y + bob)
+    this.view.alpha = caught ? 1 : this.alpha
     const s = this.flight.scale * (caught ? 0.92 : 1)
     this.view.scale.set(this.facing.value * s, s)
     this.wings.scale.y = caught ? 0.3 : 0.32 + 0.68 * Math.abs(Math.sin(this.flap))
@@ -559,6 +570,7 @@ export class Insect {
   private syncSpider() {
     const caught = this.state === 'caught'
     this.view.position.set(this.x, this.y)
+    this.view.alpha = caught ? 1 : this.alpha
     this.view.scale.set(1)
     this.view.rotation = 0
     const { x0, y0 } = this.thread()

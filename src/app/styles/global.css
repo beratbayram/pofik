@@ -22,8 +22,20 @@ body {
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   font-family: var(--font);
+  /* Baloo 2's own line height is about 1.6 (it is built for Devanagari too). */
+  line-height: 1.2;
   color: var(--ink);
   background: #bfe6fb;
+}
+
+/* Off screen, still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 button {
@@ -68,9 +80,14 @@ p {
   }
 
   .device {
-    width: auto;
-    height: min(calc(100dvh - 56px), 920px);
-    aspect-ratio: 9 / 19.5;
+    /* A 28px margin around the frame, less in short windows so it stays at least 568px tall. */
+    --frame-h: min(max(calc(100dvh - 56px), min(568px, calc(100dvh - 24px))), 920px);
+    /* A 9:19.5 phone, but never narrower than the smallest real one (short windows). */
+    --frame-w: max(320px, calc(var(--frame-h) * 9 / 19.5));
+    width: var(--frame-w);
+    height: var(--frame-h);
+    /* 4.2% of the frame's width, like on a phone; 4.2cqw here would follow the window. */
+    font-size: clamp(13px, calc(var(--frame-w) * 0.042), 19px);
     border-radius: 46px;
     box-shadow:
       0 0 0 10px #1f2836,

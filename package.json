@@ -17,7 +17,10 @@
     "test:watch": "vitest",
     "android:sync": "tsc -b && vite build --mode native && cap sync android",
     "android:open": "cap open android",
-    "android:run": "pnpm android:sync && cap run android --no-sync"
+    "android:run": "pnpm android:sync && cap run android --no-sync",
+    "ios:sync": "tsc -b && vite build --mode native && cap sync ios",
+    "ios:open": "cap open ios",
+    "ios:run": "pnpm ios:sync && cap run ios --no-sync"
   },
   "dependencies": {
     "@capacitor-community/keep-awake": "^8.0.1",
@@ -25,10 +28,11 @@
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.1.1",
     "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.1",
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/preferences": "^9.0.2",
     "@capacitor/share": "^9.0.2",
-    "@fontsource-variable/fredoka": "^5.3.0",
+    "@fontsource-variable/baloo-2": "^5.3.1",
     "@vercel/analytics": "^2.0.1",
     "motion": "^14.6.0",
     "pixi.js": "^8.22.0",

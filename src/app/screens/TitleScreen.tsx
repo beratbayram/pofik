@@ -23,6 +23,9 @@ import {
 import { Logo } from '../ui/Logo'
 import { SettingsToggles } from '../ui/SettingsToggles'
 
+/** From five digits on, the best score drops its label on screen to fit the row. */
+const LONG_BEST = 10_000
+
 export function TitleScreen() {
   const game = useGame()
   const t = useT()
@@ -123,7 +126,10 @@ export function TitleScreen() {
         {best > 0 && (
           <div className="chip">
             <FlyIcon className="chip__icon" />
-            {t('title.best')} <strong>{best}</strong>
+            <span className={best >= LONG_BEST ? 'visually-hidden' : undefined}>
+              {t('title.best')}
+            </span>
+            <strong>{best}</strong>
           </div>
         )}
         <IconButton label={t('title.achievements')} onPress={() => setScreen('achievements')}>
